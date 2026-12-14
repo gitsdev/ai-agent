@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Livewire\LeadLists;
+
+use App\Enums\LeadListStatus;
+use App\Enums\MembershipStatus;
+use App\Models\Company;
+use App\Models\LeadList;
+use App\Services\Leads\LeadListService;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('layouts.app')]
+class Show extends Component
+{
+    use WithPagination;
+
+    public LeadList $leadList;
+
+    #[Url]
+    public string $search = '';
+
+    #[Url]
+    public string $membership = '';
+
+    /** @var list<int> */
+    public array $selected = [];
+
+    public ?int $moveTo = null;
+
+    public string $addSearch = '';
+
+    public function mount(LeadList $leadList): void
+    {
+        $this->authorize('view', $leadList);
+        $this->leadList = $leadList->load(['criteria.country', 'criteria.industry', 'criteria.category', 'owner']);
+    }
+
+    public function updating(string $name): void
+    {
+        if (in_array($name, ['search', 'membership'], true)) {
+            $this->resetPage();
+            $this->selected = [];
+        }
+    }
+
+    public function setStatus(string $to, LeadListService $svc): void
+    {
+        $this->authorize('update', $this->leadList);
+        try {
+            $svc->transition($this->leadList, LeadListStatus::from($to));
+        } catch (\InvalidArgumentException $e) {
+            session()->flash('error', $e->getMessage());
+        }
+    }
+
+    public function bulk(string $action, LeadListService $svc): void
+    {
+        $this->authorize('update', $this->leadList);
+        $ids = array_map('intval', $this->selected);
+        if (! $ids) {
+            return;
+        }
+
+        $n = match ($action) {
+            'include' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Included),
+            'exclude' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Excluded),
+            'finalize' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Finalized),
+            'remove' => $svc->removeCompanies($this->leadList, $ids),
+            'move', 'copy' => $this->moveOrCopy($action, $ids, $svc),
+            default => 0,
+        };
+
+        $this->selected = [];
+        session()->flash('success', "{$n} compan".($n === 1 ? 'y' : 'ies').' updated.');
+    }
+
+    private function moveOrCopy(string $action, array $ids, LeadListService $svc): int
+    {
+        $target = LeadList::findOrFail((int) $this->moveTo);
+        $this->authorize('update', $target);
+        if ($target->is($this->leadList)) {
+            return 0;
+        }
+
+        return $action === 'move'
+            ? $svc->moveCompanies($this->leadList, $target, $ids, Auth::id())
+            : $svc->addCompanies($target, $ids, Auth::id(), 'copy');
+    }
+
+    public function addCompany(int $companyId, LeadListService $svc): void
+    {
+        $this->authorize('update', $this->leadList);
+        $svc->addCompanies($this->leadList, [$companyId], Auth::id());
+        $this->addSearch = '';
+    }
+
+    public function render()
+    {
+        $companies = $this->leadList->companies()
+            ->with(['category', 'contacts' => fn ($q) => $q->orderBy('priority')->limit(1)])
+            ->withCount(['contacts', 'emails'])
+            ->search($this->search)
+            ->when($this->membership !== '', fn ($q) => $q->wherePivot('status', $this->membership))
+            ->orderBy('companies.name')
+            ->paginate(25);
+
+        $suggestions = strlen($this->addSearch) >= 2
+            ? Company::search($this->addSearch)
+                ->whereNotIn('id', $this->leadList->companies()->select('companies.id'))
+                ->orderBy('name')->limit(8)->get(['id', 'name', 'city', 'country_code'])
+            : collect();
+
+        return view('livewire.lead-lists.show', [
+            'companies' => $companies,
+            'suggestions' => $suggestions,
+            'counts' => $this->leadList->companies()->toBase()
+                ->selectRaw('lead_list_companies.status, COUNT(*) as n')->groupBy('lead_list_companies.status')
+                ->pluck('n', 'status'),
+            'otherLists' => LeadList::whereKeyNot($this->leadList->id)->orderBy('name')->pluck('name', 'id')->all(),
+            'svc' => app(LeadListService::class),
+        ])->title($this->leadList->name);
+    }
+}

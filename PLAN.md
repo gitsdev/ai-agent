@@ -235,6 +235,7 @@ Each line runs `/usr/local/bin/php /home/<acct>/guild/artisan <cmd>`, and each c
 | 4,19,34,49 | `guild:ai-tick` | Runs `queue:work database --stop-when-empty --max-time=40 --tries=3` in-process |
 | 6,21,36,51 | `guild:campaign-send-tick` | Due messages, inside caps |
 | 8,23,38,53 | `guild:followup-tick` | Eligibility and stopping |
+| 12,27,42,57 | `guild:import-tick` | Continues CSV imports (also processed live while the import page is open) |
 | 10,25,40,55 | `guild:recovery-tick` | Expired locks, expired AI reservations, failed tasks with backoff |
 | 00:05 UTC daily | `guild:budget-rollover` | Creates the next `ai_daily_budgets` rows, closes the previous day |
 | 00:20 UTC daily | `guild:maintenance` | Prune logs, `daily_stats`, disable sources overdue for review, cache cleanup |
@@ -333,7 +334,9 @@ Each phase ends with a deployable build and the acceptance checks listed.
 - Base layout, auth (Breeze with Livewire), roles, activity log, settings table.
 - **Check:** the app runs locally against MySQL 8; a test deploy of the skeleton to Bluehost works with only `public/` exposed.
 
-### Phase 1 — Core platform
+### Phase 1 — Core platform  ✅ done 2026-12-15 (branch phase-1-core-platform)
+> Done: tables for countries and compliance rules, industries and categories, the Source Registry, companies, locations, contacts, contact_emails, data_provenance, lead lists with criteria and memberships, and csv_imports. Services: Normalizer (Public Suffix List domains, E.164 phones, name normalization), CompanyResolver (dedupe by domain, then phone, then name and city; fills blanks but never overwrites), ContactResolver, EmailService and EmailVerificationService (a model guard means only that service can set "verified"), ProvenanceRecorder, LeadListService (status transitions, duplicate, move and copy), CsvImportService (chunks with a lease lock, resumable, `guild:import-tick` for cron). Screens: lead lists, companies, contacts, CSV import, Source Registry, dashboard counts. 64 tests passing.
+> Decisions: companies and contacts are deleted permanently (no soft delete), so a deleted record never holds a unique domain and erasure requests remove the data. Discovery sources are seeded as *pending*, and an admin must approve them. Country email rules are seeded as conservative defaults marked "needs legal review".
 - Migrations for all core tables (§3), seeders for countries, industries and categories, and initial country compliance rules.
 - Lead list CRUD, criteria wizard, duplicate, pause and restart.
 - Source Registry CRUD with an approval workflow.
