@@ -9,6 +9,7 @@ use App\Models\LeadList;
 use App\Services\Leads\LeadListService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -52,6 +53,7 @@ class Show extends Component
         $this->authorize('update', $this->leadList);
         try {
             $svc->transition($this->leadList, LeadListStatus::from($to));
+            $this->dispatch('list-status-changed')->to(DiscoveryPanel::class);
         } catch (\InvalidArgumentException $e) {
             session()->flash('error', $e->getMessage());
         }
@@ -96,6 +98,12 @@ class Show extends Component
         $this->authorize('update', $this->leadList);
         $svc->addCompanies($this->leadList, [$companyId], Auth::id());
         $this->addSearch = '';
+    }
+
+    #[On('discovery-updated')]
+    public function refreshCompanies(): void
+    {
+        $this->leadList->refresh();
     }
 
     public function render()

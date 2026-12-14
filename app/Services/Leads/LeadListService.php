@@ -87,7 +87,8 @@ class LeadListService
             $list->activated_at = now();
         }
         $list->save();
-        // Phase 2: pausing/restarting a list also pauses/resumes its discovery job.
+        // Activating/restarting starts or resumes discovery; pausing/completing pauses/cancels it.
+        app(\App\Services\Discovery\DiscoveryOrchestrator::class)->syncWithList($list, auth()->id());
         $this->audit->log('lead_list.status_changed', $list, ['from' => $from->value, 'to' => $to->value]);
 
         return $list;

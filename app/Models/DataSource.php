@@ -32,6 +32,8 @@ class DataSource extends Model
 
     public const MANUAL_ENTRY = 'Manual entry';
 
+    public const USER_URLS = 'User-provided URLs';
+
     /** Only these may be used by automated discovery workers. */
     public function scopeUsable(Builder $q): Builder
     {

@@ -8,6 +8,7 @@ use App\Enums\SourceType;
 use App\Models\Country;
 use App\Models\DataSource;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Discovery\AdapterRegistry;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -36,7 +37,7 @@ class Index extends Component
         $this->form = [
             'name' => '', 'domain' => '', 'type' => SourceType::Directory->value, 'country_code' => '', 'terms_url' => '',
             'robots_status' => RobotsStatus::NotReviewed->value, 'crawl_delay_seconds' => 10, 'max_pages_per_day' => 500,
-            'review_notes' => '',
+            'review_notes' => '', 'adapter' => '', 'config' => '',
         ];
         $this->editingId = null;
     }
@@ -57,7 +58,8 @@ class Index extends Component
             'name' => $s->name, 'domain' => (string) $s->domain, 'type' => $s->type->value, 'country_code' => (string) $s->country_code,
             'terms_url' => (string) $s->terms_url, 'robots_status' => $s->robots_status->value,
             'crawl_delay_seconds' => $s->crawl_delay_seconds, 'max_pages_per_day' => $s->max_pages_per_day,
-            'review_notes' => (string) $s->review_notes,
+            'review_notes' => (string) $s->review_notes, 'adapter' => (string) $s->adapter,
+            'config' => $s->config ? json_encode($s->config, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) : '',
         ];
         $this->showForm = true;
     }
@@ -74,7 +76,15 @@ class Index extends Component
             'form.crawl_delay_seconds' => ['required', 'integer', 'min:1', 'max:3600'],
             'form.max_pages_per_day' => ['required', 'integer', 'min:1', 'max:100000'],
             'form.review_notes' => ['nullable', 'string', 'max:2000'],
+            'form.adapter' => ['nullable', Rule::in(array_keys(AdapterRegistry::options()))],
+            'form.config' => ['nullable', 'string', 'max:10000', 'json'],
         ])['form'];
+        $data['config'] = filled($data['config']) ? json_decode($data['config'], true) : null;
+        if ($data['config'] !== null && ! is_array($data['config'])) {
+            $this->addError('form.config', 'Configuration must be a JSON object.');
+
+            return;
+        }
         $data = array_map(fn ($v) => $v === '' ? null : $v, $data);
         $data['domain'] = $data['domain'] ? strtolower($data['domain']) : null;
 
@@ -89,7 +99,7 @@ class Index extends Component
             $this->authorize('update', $source);
             $source->fill($data);
             // Material changes require a fresh approval.
-            if ($source->isDirty(['domain', 'type', 'terms_url']) && $source->permission_status === PermissionStatus::Approved && ! $source->is_system) {
+            if ($source->isDirty(['domain', 'type', 'terms_url', 'adapter', 'config']) && $source->permission_status === PermissionStatus::Approved && ! $source->is_system) {
                 $source->permission_status = PermissionStatus::Pending;
                 $source->is_enabled = false;
             }
@@ -159,6 +169,7 @@ class Index extends Component
             'sources' => DataSource::with('reviewer')->orderByDesc('is_system')->orderBy('name')->get(),
             'types' => SourceType::options(),
             'robots' => RobotsStatus::options(),
+            'adapters' => AdapterRegistry::options(),
             'countries' => Country::options(),
             'reviewAge' => (int) config('guild.sources.review_max_age_days'),
         ]);

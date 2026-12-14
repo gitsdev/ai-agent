@@ -3,12 +3,15 @@
 namespace App\Services\Reporting;
 
 use App\Enums\ContactRole;
+use App\Enums\DiscoveryJobStatus;
 use App\Enums\EmailClassification;
 use App\Enums\LeadListStatus;
 use App\Enums\ReviewStatus;
 use App\Models\Company;
 use App\Models\Contact;
+use App\Models\CompanyDuplicateCandidate;
 use App\Models\ContactEmail;
+use App\Models\DiscoveryJob;
 use App\Models\LeadList;
 
 /** Dashboard KPIs (PRD §12). Metrics for later modules are added as they are delivered. */
@@ -31,7 +34,9 @@ class DashboardStats
             'Emails delivered' => null,  // Phase 6
             'Replies received' => null,  // Phase 6
             'Claude budget today' => null, // Phase 4
-            'Pending discovery jobs' => null, // Phase 2
+            'Pending discovery jobs' => DiscoveryJob::whereIn('status', [DiscoveryJobStatus::Running->value, DiscoveryJobStatus::Paused->value])->count(),
+            'Discovery jobs with failures' => DiscoveryJob::where('failed_tasks', '>', 0)->where('created_at', '>=', now()->subDays(7))->count(),
+            'Possible duplicates' => CompanyDuplicateCandidate::where('status', 'open')->count(),
         ];
     }
 }

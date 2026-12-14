@@ -345,7 +345,8 @@ Each phase ends with a deployable build and the acceptance checks listed.
 - Dashboard shell.
 - **Check:** create several lists; import a CSV; a company shared by two lists has one record; duplicates in the CSV are merged.
 
-### Phase 2 — Automated discovery
+### Phase 2 — Automated discovery  ✅ done 2026-12-14 (branch phase-2-discovery)
+> Done: crawler layer (`UrlGuard` SSRF checks with DNS pinning, `SafeHttpClient` with re-validated manual redirects and a body cap, RFC 9309 `RobotsService` cached 24 h, atomic per-domain `DomainThrottle` with a daily cap). Discovery engine: jobs and tasks with atomic leases, `DiscoveryRunner` (time-boxed ticks, exponential backoff, throttle requeue without spending an attempt, discovery limit, lease recovery). `DiscoveryOrchestrator` uses only approved and enabled sources and follows the list status (pause, restart, complete). Adapters: Overpass (country split into admin areas, ODbL attribution), Companies House (search, officers, PSC owners; needs `COMPANIES_HOUSE_API_KEY`), Wikidata, Directory (configured XPath or JSON-LD, stays on the source domain) and user-provided URLs. Fuzzy duplicate review with merge and dismiss on the company page. UI: discovery panel on the lead list (start, run a batch, keep processing while open, pause/resume/cancel, progress, results), source URLs on the list form, adapter and JSON config in the Source Registry, dashboard tiles. Commands `guild:discovery-tick` and `guild:recovery-tick`. 122 tests passing. Not yet checked against the live Overpass and Companies House APIs (tests use scripted HTTP responses).
 - `SafeHttpClient`, `UrlGuard`, `RobotsService`, `DomainThrottle` **with unit tests for the SSRF cases**.
 - Discovery job and task engine, tick commands, locks, recovery, manual "Run next batch" and browser pumping.
 - Overpass, Companies House, Wikidata, Directory and UserUrl adapters.
