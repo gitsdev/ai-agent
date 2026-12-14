@@ -1,0 +1,1334 @@
+Guild AI Lead Intelligence
+Product Requirements & Technical Specification
+Document Version: 2.0
+Hosting Platform: Bluehost Choice Plus Web Hosting
+Backend: PHP + Laravel
+Database: MySQL 8
+AI Providers: Google Gemini + Anthropic Claude
+Email Delivery: Brevo
+
+1. Project Overview
+Guild AI Lead Intelligence is a web-based B2B lead-generation platform for Guild IT Solutions.
+
+The application will automate business discovery, company research, owner and decision-maker identification, lead qualification, list management and personalized email campaigns.
+
+Users will create lead lists based on countries, locations, industries and business categories.
+
+Examples:
+
+Restaurant owners in Singapore.
+
+Digital agencies in the United Kingdom.
+
+E-commerce businesses in the USA.
+
+Logistics companies in the UAE.
+
+Small and medium-sized businesses in Europe.
+
+The system will discover businesses through permitted public websites and directories, collect business information, identify relevant decision-makers, and store the results in a searchable database.
+
+Users will then filter and finalize leads and generate personalized email campaigns through Brevo.
+
+Primary objectives
+Automate B2B business discovery.
+
+Identify business owners and relevant decision-makers.
+
+Collect publicly available business contact information.
+
+Enrich and qualify leads using AI.
+
+Provide advanced filtering and list management.
+
+Generate personalized email campaigns.
+
+Automate approved email follow-ups.
+
+Track campaign responses and conversions.
+
+2. Application Workflow
+Create Lead List → Discover Businesses → Identify Decision-Makers → Enrich Data → Filter and Qualify → Finalize Leads → Generate Email Campaign → Track Results
+
+Users should be able to manage multiple lead lists and campaigns simultaneously.
+
+3. Module 1 – Lead List Creation
+Users should be able to create multiple lead lists based on different business segments.
+
+3.1 Lead List Configuration
+Field	Description
+List Name	Custom list name
+Country	Target country
+City / Region	Specific city, region or entire country
+Industry	Restaurant, retail, technology, logistics, etc.
+Business Category	Specific business classification
+Keywords	Optional search keywords
+Target Contact Roles	Owner, founder, CEO, director, manager, etc.
+Website Requirement	With website, without website or both
+Email Requirement	Prefer publicly listed business emails
+Business Status	Active, where verifiable
+Discovery Limit	Optional maximum number of businesses
+3.2 Example
+List Name: Singapore Restaurant Owners
+
+Configuration	Value
+Country	Singapore
+Location	All Singapore
+Industry	Food & Hospitality
+Category	Restaurants
+Primary Contact	Business Owner
+Secondary Contacts	Founder, CEO, Managing Director, Operations Manager
+Website	Prefer businesses with websites
+Email	Publicly available business email
+Users should be able to save, edit, duplicate, pause and restart lead lists.
+
+4. Module 2 – Automated Business Discovery
+The application should discover businesses matching the selected criteria.
+
+4.1 Approved Discovery Sources
+Public company websites.
+
+Public business directories that permit automated access.
+
+Industry association directories.
+
+Trade show and exhibitor directories.
+
+Public business registries, where permitted.
+
+Public restaurant and hospitality directories.
+
+Company listings and business information pages.
+
+User-provided source URLs.
+
+User-uploaded CSV files.
+
+Other approved public web sources.
+
+4.2 Google Maps
+Google Maps may be used as a business-reference source, but unauthorized bulk scraping and extraction must not be implemented.
+
+Any integration must use an officially permitted access method and comply with applicable licensing and data-use restrictions.
+
+4.3 LinkedIn
+LinkedIn should be supported as a manual prospect-research reference.
+
+Users may manually add company URLs, prospect URLs and business details they are authorized to use.
+
+The application must not implement unauthorized LinkedIn profile scraping, browser automation, automated profile extraction or automated messaging.
+
+4.4 Discovery Requirements
+Search enabled sources using the lead-list criteria.
+
+Extract relevant business information.
+
+Identify official company websites.
+
+Detect duplicate businesses.
+
+Save businesses in the central database.
+
+Record source URLs and retrieval dates.
+
+Maintain discovery status and error information.
+
+Run discovery in controlled background batches.
+
+Allow users to pause and resume discovery.
+
+Display the number of discovered and processed businesses.
+
+The system must not promise a complete list of every business in a country. Coverage depends on available sources.
+
+5. Module 3 – Business Information Enrichment
+The system should collect additional information from permitted public sources.
+
+5.1 Business Information
+Field	Description
+Business Name	Official or commonly used name
+Registered Name	Registered legal name, if available
+Business Category	Industry and subcategory
+Website	Official website
+Country	Business country
+City	Business location
+Address	Publicly available address
+Phone	Public business phone
+General Email	Published business email
+Description	Business overview
+Services	Products and services
+Number of Locations	If publicly identifiable
+Company Size	Estimated where evidence supports it
+Social Links	Public company social-media URLs
+Technology Information	Website, booking, ordering and technology indicators
+5.2 Website Analysis
+The AI engine should analyze relevant website pages:
+
+Homepage.
+
+About Us.
+
+Services.
+
+Products.
+
+Contact.
+
+Careers.
+
+News and announcements.
+
+It should identify the business model, services, target customers, digital presence, possible software requirements and potential opportunities for Guild IT Solutions.
+
+Every extracted fact should retain its source and confidence level.
+
+6. Module 4 – Owner and Decision-Maker Discovery
+The system must identify business owners as primary contacts and other relevant decision-makers as secondary contacts.
+
+Multiple contacts must be supported for each business.
+
+6.1 Contact Identification Priority
+Priority	Contact Type	Examples
+1	Business Owner	Owner, proprietor, co-owner
+2	Founder	Founder, co-founder
+3	Executive Leadership	CEO, President, Managing Director
+4	Business Management	General Manager, Business Director
+5	Operations	Operations Manager, Head of Operations
+6	Technology	CTO, IT Director, Technology Head
+7	Digital and E-commerce	E-commerce Manager, Digital Transformation Head
+If an owner cannot be identified, the system should continue searching for other relevant decision-makers.
+
+6.2 Contact Information
+Field	Description
+Full Name	Contact's name
+Job Title	Official or publicly documented designation
+Contact Role	Owner, founder, director, manager, etc.
+Company	Associated business
+Business Email	Publicly listed business email
+Phone	Public business contact number, if available
+LinkedIn URL	User-provided or lawfully obtained reference
+Source URL	Supporting source
+Retrieval Date	Date information was collected
+Confidence Score	AI-assessed confidence
+Contact Status	Identified, email found, unavailable, etc.
+6.3 Email Classification
+Published: Directly found on an authorized public source.
+
+Inferred: Generated using a company email pattern, but not confirmed.
+
+Verified: Checked through a permitted verification process.
+
+Unknown: No reliable email address found.
+
+An inferred email must never be presented as verified.
+
+6.4 Contact Relevance Scoring
+Contacts should be ranked according to relevance to Guild's services.
+
+For restaurant software development, owners, founders, managing directors, operations managers and technology directors may all be relevant, but their outreach priorities and messaging should differ.
+
+7. Module 5 – Lead Database and Advanced Filtering
+All discovered businesses and contacts should be stored in a centralized MySQL database.
+
+7.1 Business Filters
+Country.
+
+City and region.
+
+Industry.
+
+Business category.
+
+Company size.
+
+Website availability.
+
+Business status.
+
+Number of locations.
+
+Technology indicators.
+
+Business opportunity score.
+
+Discovery source.
+
+7.2 Contact Filters
+Contact name.
+
+Job title.
+
+Contact role.
+
+Owner identified.
+
+Founder identified.
+
+Decision-maker identified.
+
+Email available.
+
+Email classification.
+
+Contact confidence.
+
+Contact relevance score.
+
+7.3 Campaign Filters
+Not contacted.
+
+Campaign assigned.
+
+Email sent.
+
+Follow-up pending.
+
+Replied.
+
+Interested.
+
+Not interested.
+
+Bounced.
+
+Unsubscribed.
+
+Converted.
+
+7.4 List Management
+Users should be able to:
+
+Select individual or multiple businesses.
+
+Select individual or multiple contacts.
+
+Create lists from filtered results.
+
+Move businesses between lists.
+
+Exclude businesses.
+
+Remove duplicates.
+
+Export selected results to CSV.
+
+Save filter configurations.
+
+Reuse existing businesses in multiple lists.
+
+A company should have one central record even when it belongs to multiple lead lists.
+
+8. Module 6 – AI Lead Qualification and Scoring
+The AI engine should analyze business information, potential requirements and technology indicators.
+
+8.1 Lead Scoring
+Each business should receive a score between 0 and 100.
+
+Criterion	Weight
+Relevance to Guild's services	30
+Potential software requirements	25
+Business growth indicators	15
+Digital maturity and improvement opportunities	15
+Decision-maker contact availability	10
+Data reliability	5
+Total	100
+Scoring weights should be configurable.
+
+8.2 AI Qualification Output
+Overall lead score.
+
+Business suitability.
+
+Potential service requirements.
+
+Identified business challenges.
+
+Recommended Guild service.
+
+Reason for qualification.
+
+Suggested outreach angle.
+
+Supporting source URLs.
+
+AI-generated assumptions must be distinguished from verified facts.
+
+9. Module 7 – AI Provider Strategy and Budget
+The application should use both Google Gemini and Anthropic Claude.
+
+9.1 Google Gemini
+Gemini should handle regular and high-volume AI workloads:
+
+Business categorization.
+
+Website summarization.
+
+Basic business research.
+
+Contact-role classification.
+
+Lead scoring.
+
+Initial qualification.
+
+Routine email personalization.
+
+Data extraction and structuring.
+
+9.2 Anthropic Claude
+Claude should be used selectively for tasks where additional reasoning or writing quality is valuable:
+
+Complex business research.
+
+Ambiguous decision-maker identification.
+
+Detailed opportunity analysis.
+
+Complex lead qualification.
+
+Improving selected high-priority email campaigns.
+
+Reviewing important AI-generated outputs.
+
+The application should not send every request to Claude.
+
+9.3 Central AI Provider Router
+All AI requests must pass through a centralized provider router.
+
+The router should:
+
+Identify the task type.
+
+Determine task complexity.
+
+Check configured provider preferences.
+
+Check Claude's remaining daily budget.
+
+Select Gemini or Claude.
+
+Execute the API request.
+
+Record input and output token consumption.
+
+Calculate estimated cost.
+
+Update daily and monthly usage.
+
+Return the result to the calling workflow.
+
+Provider preferences must be configurable without changing application code.
+
+9.4 Claude Daily Budget
+Maximum Claude API spending: $0.10 USD per calendar day.
+
+This is a strict application-enforced spending ceiling.
+
+Requirements:
+
+Initial daily budget: $0.10 USD.
+
+All Claude requests must pass through the central budget controller.
+
+Estimate maximum request cost before execution.
+
+Reserve estimated cost before sending the request.
+
+Use a database transaction and row-level locking to prevent concurrent overspending.
+
+Record actual input and output token usage.
+
+Reconcile estimated and actual cost.
+
+Release unused reservations.
+
+Reject requests that exceed the remaining available budget.
+
+Switch to Gemini when Claude budget is insufficient and Gemini can perform the task.
+
+Queue or mark the task for review if neither provider can complete it.
+
+Reset daily accounting according to UTC initially.
+
+Display daily usage and remaining budget in the administration dashboard.
+
+9.5 Example
+Item	Amount
+Daily Claude budget	$0.10
+Used today	$0.065
+Remaining	$0.035
+Next request estimate	$0.045
+Decision	Reject Claude and use Gemini
+9.6 AI Budget Safety
+A simple application-level check is insufficient because multiple workers could use the same remaining budget simultaneously.
+
+The implementation must include:
+
+Atomic budget reservations.
+
+Request-level usage records.
+
+Reservation expiry and recovery.
+
+Actual cost reconciliation.
+
+Daily usage aggregation.
+
+Budget-exceeded handling.
+
+Provider fallback.
+
+Administrative audit logs.
+
+The system should use current model-specific API pricing and allow a safety margin for pricing changes and estimation errors.
+
+The $0.10 cap is an internal application-enforced limit, not a guarantee against every external billing discrepancy.
+
+9.7 AI Usage Dashboard
+Display:
+
+Metric	Description
+Gemini Requests	Total Gemini API requests
+Claude Requests	Total Claude API requests
+Gemini Token Usage	Input and output tokens
+Claude Token Usage	Input and output tokens
+Gemini Estimated Cost	Estimated expenditure
+Claude Daily Budget	$0.10 default
+Claude Used Today	Actual or estimated expenditure
+Claude Remaining	Available budget
+Budget Status	Available, near limit or exhausted
+Provider Distribution	Workload split between providers
+10. Module 8 – Email Campaign Management
+Users should be able to create campaigns from finalized lead lists.
+
+Brevo will handle email delivery through its API or SMTP integration.
+
+10.1 Campaign Creation
+Select an existing lead list.
+
+Select businesses or individual contacts.
+
+Define the campaign objective.
+
+Select the service being promoted.
+
+Configure the email sequence.
+
+Generate email content using AI.
+
+Review and edit messages.
+
+Approve the campaign.
+
+Schedule or initiate delivery.
+
+Track campaign performance.
+
+10.2 AI Email Personalization
+Email content may use:
+
+Business name.
+
+Contact name.
+
+Contact designation.
+
+Business category.
+
+Website information.
+
+Business services.
+
+Technology indicators.
+
+Potential business opportunities.
+
+Relevant Guild services.
+
+AI must not invent company facts or previous interactions.
+
+10.3 Example Email Sequence
+Email	Purpose	Suggested Timing
+Email 1	Initial introduction	Day 1
+Email 2	Value proposition	Day 4
+Email 3	Follow-up	Day 8
+Email 4	Final follow-up	Day 14
+Timing should be configurable.
+
+Follow-ups must stop when contacts reply, unsubscribe, bounce or otherwise become ineligible.
+
+10.4 Role-Based Personalization
+Contact	Messaging Focus
+Owner	Growth, profitability and efficiency
+Founder	Business development and scalable technology
+CEO / Managing Director	Strategic technology and operational improvements
+Operations Manager	Workflow automation and efficiency
+Technology Director	Architecture, integrations and development
+E-commerce Manager	Online ordering and digital commerce
+10.5 Campaign Management
+Create multiple campaigns.
+
+Save drafts.
+
+Preview messages.
+
+Send test emails.
+
+Approve campaigns.
+
+Schedule campaigns.
+
+Pause and resume campaigns.
+
+Track contact-level status.
+
+Stop follow-ups when replies are received.
+
+Maintain unsubscribe and suppression lists.
+
+10.6 Campaign Analytics
+Track:
+
+Emails attempted.
+
+Successfully delivered emails.
+
+Bounces.
+
+Replies.
+
+Positive replies.
+
+Negative replies.
+
+Unsubscribes.
+
+Interested prospects.
+
+Meetings or opportunities created.
+
+Conversions.
+
+Email opens should be treated as approximate engagement signals because privacy protections can make tracking unreliable.
+
+11. Module 9 – Source Management and Compliance
+The application must maintain a Source Registry.
+
+Each source should contain:
+
+Source name.
+
+Domain.
+
+Source type.
+
+Country.
+
+Terms-of-use URL.
+
+Permission or usage status.
+
+Robots.txt review status.
+
+Allowed crawling frequency.
+
+Last review date.
+
+Enabled/disabled status.
+
+Only approved sources should be processed by automated discovery workers.
+
+Data Provenance
+Each business and contact record should retain:
+
+Source URL.
+
+Data field extracted.
+
+Retrieval date.
+
+Extraction method.
+
+Confidence score.
+
+Last verification date.
+
+Compliance Requirements
+Respect source terms and applicable crawling restrictions.
+
+Avoid unauthorized LinkedIn and Google Maps scraping.
+
+Avoid circumventing authentication or access restrictions.
+
+Apply country-specific privacy and email-marketing rules.
+
+Maintain opt-out and suppression records.
+
+Stop marketing emails after applicable opt-outs.
+
+Prevent repeated outreach to suppressed contacts.
+
+Support correction and deletion requests where required.
+
+Public availability does not automatically establish permission to send marketing emails.
+
+12. Module 10 – Dashboard and Reporting
+The main dashboard should display:
+
+Total businesses discovered.
+
+Total decision-makers identified.
+
+Total published email addresses.
+
+Total inferred email addresses.
+
+Leads awaiting review.
+
+Qualified leads.
+
+Active lead lists.
+
+Active campaigns.
+
+Emails delivered.
+
+Replies received.
+
+Interested prospects.
+
+Converted opportunities.
+
+Gemini and Claude usage.
+
+AI expenditure and budget status.
+
+Pending discovery jobs.
+
+Failed discovery jobs.
+
+Reports should be filterable by country, industry, lead list and campaign.
+
+13. Technical Architecture – Bluehost Choice Plus
+The application must be designed specifically for Bluehost shared hosting.
+
+13.1 Selected Technology Stack
+Component	Selected Technology
+Hosting	Bluehost Choice Plus
+Web Server	Bluehost-managed Apache
+Backend Language	PHP 8.2+
+Backend Framework	Laravel
+Database	MySQL 8
+Database Access	Laravel Eloquent ORM / Query Builder
+Frontend Rendering	Laravel Blade
+Dynamic UI	Livewire
+CSS Framework	Tailwind CSS
+JavaScript	Alpine.js
+Frontend Asset Build	Vite, executed locally during development
+Authentication	Laravel session-based authentication
+Website Discovery	PHP cURL
+HTML Parsing	PHP DOMDocument / DOMXPath
+AI Integration	Gemini API and Claude API
+AI HTTP Requests	PHP cURL
+Email Delivery	Brevo API / SMTP
+Scheduled Tasks	cPanel Cron Jobs
+Background Job Storage	MySQL database queue
+File Storage	Bluehost account storage
+Deployment	cPanel File Manager / FTP / SSH
+13.2 Technologies Not to Use
+The application must not depend on:
+
+Next.js server runtime.
+
+Node.js backend.
+
+Supabase.
+
+PostgreSQL.
+
+Redis.
+
+Docker.
+
+Persistent queue workers.
+
+WebSockets requiring a persistent server.
+
+External paid discovery APIs.
+
+External paid contact-data subscriptions.
+
+Node.js may be used locally to compile frontend assets during development, but it must not be required on the production Bluehost server.
+
+13.3 PHP Requirements
+Target PHP version: PHP 8.2 or later.
+
+Use the highest stable PHP version available and compatible with the selected Laravel release.
+
+Required PHP extensions should include:
+
+cURL.
+
+PDO.
+
+PDO_MYSQL.
+
+OpenSSL.
+
+Mbstring.
+
+XML.
+
+DOM.
+
+Fileinfo.
+
+Tokenizer.
+
+Ctype.
+
+JSON.
+
+ZIP.
+
+Check the availability of these extensions in cPanel before installation.
+
+13.4 Laravel Application Structure
+Use a conventional Laravel project structure.
+
+The application should contain:
+
+Controllers for HTTP requests.
+
+Models for database entities.
+
+Migrations for database structure.
+
+Services for AI providers, crawling and email delivery.
+
+Jobs for background tasks.
+
+Middleware for authentication and authorization.
+
+Policies for access control.
+
+Blade views for page rendering.
+
+Livewire components for interactive screens.
+
+Form Requests for validation.
+
+Keep the Laravel application code outside the publicly accessible web root wherever the hosting configuration allows.
+
+Only the Laravel public directory should be web-accessible.
+
+13.5 Frontend Strategy
+Use Blade and Livewire to create the application dashboard.
+
+Use Tailwind CSS for styling and Alpine.js for lightweight interactions.
+
+Compile frontend assets locally using Vite, then upload the compiled output.
+
+The production server should not need Node.js or npm.
+
+14. Bluehost Shared Hosting Processing Strategy
+This is a critical architectural requirement.
+
+Bluehost Choice Plus is shared hosting, so the application must not rely on continuous background processes or long-running crawlers.
+
+14.1 Processing Limitations
+The implementation must account for the published shared-hosting constraints, including:
+
+PHP execution limit of approximately 60 seconds.
+
+Cron interval of at least 15 minutes.
+
+Limited CPU allocation.
+
+Maximum 25 concurrent processes per account.
+
+Restrictions on persistent processes.
+
+No Node.js application runtime.
+
+Restricted PHP execution functions such as exec and shell_exec.
+
+The actual environment should be checked in the account's cPanel before deployment.
+
+14.2 Batch-Based Discovery
+Business discovery should operate in small batches.
+
+Recommended workflow:
+
+User creates a lead list.
+
+System creates a discovery job.
+
+System generates individual source tasks.
+
+A short PHP process retrieves a limited number of URLs.
+
+Business records are extracted and stored.
+
+The process updates job progress.
+
+Remaining tasks stay queued.
+
+The next scheduled or manually triggered batch continues processing.
+
+Every request should finish well before the hosting execution limit.
+
+14.3 MySQL Queue
+Use Laravel's database queue driver.
+
+Do not require Redis or a persistent queue worker.
+
+Queue jobs should be small, retryable and independently executable.
+
+Use a short, bounded processing script rather than a permanently running queue worker.
+
+14.4 Cron Jobs
+Use Bluehost cPanel Cron Jobs for scheduled processing.
+
+The initial design should assume a minimum interval of 15 minutes.
+
+Recommended scheduled tasks:
+
+Task	Frequency
+Discovery batch processing	Every 15 minutes
+Business enrichment	Every 15 minutes
+AI research queue	Every 15 minutes
+Email campaign queue	Every 15 minutes
+Follow-up eligibility checks	Every 15 minutes
+Failed job recovery	Every 15 minutes
+Daily AI budget rollover	Daily
+Cleanup and maintenance	Daily
+The system should not assume that cron can execute continuously or every minute.
+
+14.5 Manual Processing
+Users should be able to initiate a discovery batch from the dashboard.
+
+Manual execution must also use short, bounded requests and must not create long-running PHP requests.
+
+The dashboard can display progress and allow the user to request additional batches.
+
+14.6 Scale Limitation
+Choice Plus is suitable for an initial low-volume implementation and controlled lead discovery.
+
+It should not be treated as an unlimited web crawler or high-volume campaign server.
+
+If discovery volume, simultaneous jobs or campaign throughput grows significantly, move the worker workload to a VPS or dedicated processing environment while retaining the MySQL application database.
+
+15. Database Structure – MySQL
+Use MySQL 8 with InnoDB tables and utf8mb4 character encoding.
+
+Recommended core tables:
+
+Table	Purpose
+users	Application users
+lead_lists	User-created business segments
+lead_list_criteria	Search and discovery criteria
+companies	Central business database
+company_locations	Business locations
+contacts	Owners and decision-makers
+contact_emails	Contact emails and classifications
+data_sources	Approved source registry
+data_provenance	Evidence for collected information
+discovery_jobs	Background discovery tasks
+discovery_tasks	Individual source and processing tasks
+discovery_results	Individual discovery results
+lead_list_companies	Many-to-many list/company relationship
+lead_scores	AI qualification and scoring
+campaigns	Email campaigns
+campaign_contacts	Contacts assigned to campaigns
+campaign_emails	Email sequence content
+email_events	Delivery, bounce and reply events
+suppression_list	Unsubscribed and ineligible contacts
+ai_usage_logs	AI consumption and cost tracking
+ai_budget_reservations	Atomic provider budget reservations
+ai_provider_config	Provider and model configuration
+jobs	Laravel background queue
+failed_jobs	Failed queue tasks
+activity_logs	Application activity and audit history
+Database Requirements
+Use foreign keys where appropriate.
+
+Add indexes for country, city, category and company name.
+
+Add indexes for contact role and email status.
+
+Prevent duplicate companies using normalized identifiers and domain matching.
+
+Prevent duplicate contacts using appropriate company/contact identifiers.
+
+Support multiple contacts per company.
+
+Support multiple lists per company.
+
+Use transactions for critical updates.
+
+Use atomic locking for Claude budget reservations.
+
+16. AI Integration and Cost Control
+All AI requests must be made from PHP backend services.
+
+Do not expose Gemini or Claude API keys in frontend JavaScript.
+
+16.1 AI Service Layer
+Create separate services:
+
+GeminiService.php
+
+ClaudeService.php
+
+AIProviderRouter.php
+
+AIBudgetService.php
+
+AIUsageLogger.php
+
+16.2 Provider Routing
+The AI Provider Router should select Gemini or Claude according to task complexity and budget availability.
+
+Gemini should handle most routine and high-volume work.
+
+Claude should handle selected complex tasks within the $0.10 daily budget.
+
+16.3 Claude Budget Database Logic
+The application should use MySQL transactions to reserve spending.
+
+A reservation should be created before an API request is sent.
+
+The transaction should lock the relevant daily budget record, check the available amount and reserve the estimated cost.
+
+After the API request:
+
+Record actual token usage.
+
+Calculate actual estimated expenditure.
+
+Reconcile the reservation.
+
+Release unused reserved funds.
+
+Record errors and failed requests.
+
+This prevents concurrent jobs from independently consuming the same available balance.
+
+17. Security and Reliability
+The application should include:
+
+Laravel authentication and authorization.
+
+CSRF protection.
+
+Server-side validation.
+
+Secure session configuration.
+
+Password hashing.
+
+Database prepared statements through Eloquent or Query Builder.
+
+Rate limiting.
+
+Audit logging.
+
+Secret management through environment variables.
+
+Secure API credential storage.
+
+Background job retry controls.
+
+Duplicate prevention.
+
+SSRF protection in the crawler.
+
+Private and reserved IP blocking.
+
+Safe redirect handling.
+
+Per-domain crawl limits.
+
+Strict request timeouts.
+
+Atomic AI budget reservations.
+
+Duplicate email-send prevention.
+
+Email suppression and opt-out controls.
+
+Crawler requests must never be allowed to access internal server addresses, private network services or restricted metadata endpoints.
+
+18. Implementation Phases
+Phase 1 – Core Platform
+Laravel project setup.
+
+MySQL database setup.
+
+Authentication.
+
+Dashboard.
+
+Lead list creation.
+
+Search criteria configuration.
+
+Source Registry.
+
+CSV import.
+
+Central company and contact database.
+
+Phase 2 – Automated Discovery
+Public website discovery.
+
+Approved directory discovery.
+
+PHP-based crawling.
+
+Business extraction.
+
+Deduplication.
+
+Batch processing.
+
+Discovery job management.
+
+Source provenance.
+
+Phase 3 – Contact Intelligence
+Owner identification.
+
+Founder and executive identification.
+
+Operations and technology decision-makers.
+
+Public business email extraction.
+
+Email classification.
+
+Contact relevance scoring.
+
+Phase 4 – AI Enrichment and Budget Management
+Gemini integration.
+
+Claude integration.
+
+Central AI Provider Router.
+
+Task-based provider selection.
+
+Business website analysis.
+
+Opportunity identification.
+
+Lead scoring.
+
+Claude daily $0.10 hard cap.
+
+Atomic budget reservations.
+
+AI usage dashboard.
+
+Provider fallback and cost reconciliation.
+
+Phase 5 – Lead Management
+Advanced filtering.
+
+Sorting.
+
+Saved filters.
+
+Multiple list management.
+
+Bulk selection.
+
+CSV export.
+
+Lead review workflow.
+
+Phase 6 – Email Campaigns
+Brevo integration.
+
+AI-generated emails.
+
+Role-based personalization.
+
+Email sequences.
+
+Approval workflow.
+
+Scheduling.
+
+Reply and bounce handling.
+
+Unsubscribe management.
+
+Phase 7 – Analytics and Optimization
+Campaign analytics.
+
+Lead conversion tracking.
+
+Discovery performance.
+
+AI usage reporting.
+
+Source performance.
+
+System monitoring.
+
+19. Deployment Requirements
+The application must be deployable on Bluehost Choice Plus using cPanel.
+
+Deployment Steps
+Confirm PHP version and required PHP extensions.
+
+Enable SSH access if needed.
+
+Create a MySQL database and database user.
+
+Install the Laravel application using Composer in the development or deployment environment.
+
+Configure production environment variables.
+
+Configure the application document root to expose only Laravel's public directory.
+
+Upload application code and compiled frontend assets.
+
+Configure MySQL credentials.
+
+Run Laravel migrations through an authorized deployment process.
+
+Configure storage permissions.
+
+Configure cron jobs.
+
+Configure Gemini API credentials.
+
+Configure Claude API credentials and daily budget.
+
+Configure Brevo API credentials.
+
+Enable HTTPS.
+
+Test authentication, discovery, AI requests and email delivery.
+
+Verify scheduled batch processing.
+
+Enable production logging and backups.
+
+The deployment process should not depend on a Node.js runtime or Redis service on Bluehost.
+
+20. Important Acceptance Criteria
+Users can create multiple lead lists.
+
+The system can discover businesses from approved public sources.
+
+Businesses are stored centrally and duplicates are prevented.
+
+Multiple decision-makers can be associated with one business.
+
+Business owners receive the highest default contact priority.
+
+The system identifies other relevant decision-makers.
+
+Contact emails are correctly classified.
+
+Business and contact information has traceable provenance where applicable.
+
+Users can search, sort and filter businesses and contacts.
+
+Users can save selected businesses and contacts into multiple lists.
+
+Gemini and Claude are both available through a centralized AI Provider Router.
+
+Claude spending cannot exceed the configured $0.10 daily application budget.
+
+Claude budget reservations are atomic and concurrency-safe.
+
+Requests that cannot fit within the remaining Claude budget use Gemini where possible.
+
+AI usage and spending are visible in the dashboard.
+
+Users can create personalized email campaigns.
+
+Brevo handles email delivery.
+
+Follow-ups stop when contacts reply, opt out or become ineligible.
+
+Campaign performance is visible in the dashboard.
+
+Discovery and enrichment run in small background batches.
+
+The application works without Node.js, Redis or persistent background workers on the production server.
+
+The application stays within Bluehost shared-hosting execution and resource limits.
+
+21. Initial Target Markets and Business Segments
+Initial target countries:
+
+United States.
+
+United Kingdom.
+
+United Arab Emirates.
+
+European countries.
+
+The application should support adding Singapore, Thailand and other countries without changes to its core architecture.
+
+Potential business segments:
+
+Restaurants and hospitality groups.
+
+Digital and marketing agencies.
+
+E-commerce businesses.
+
+Logistics companies.
+
+Small and medium-sized businesses.
+
+Retail businesses.
+
+These categories should be configurable.
+
+22. Final Product Vision
+Guild AI Lead Intelligence should become a centralized B2B lead-generation and customer-acquisition platform for Guild IT Solutions.
+
+A user should be able to enter:
+
+"Find restaurant owners and relevant decision-makers in Singapore."
+
+The system should:
+
+Discover relevant restaurants.
+
+Collect available business information.
+
+Identify owners and other decision-makers.
+
+Find publicly available business contact information.
+
+Enrich and qualify businesses using AI.
+
+Present results in a searchable database.
+
+Allow users to filter and finalize leads.
+
+Generate personalized email campaigns.
+
+Automate approved email sequences.
+
+Track responses and identify potential customers.
+
+The application must use a PHP and MySQL architecture compatible with Bluehost Choice Plus, with controlled batch processing and no dependency on persistent application servers.
+
+Gemini and Claude should be used strategically, with the strict Claude API spending limit of $0.10 USD per day.
+
+Core principle: Automated business discovery, multi-contact decision-maker identification, evidence-based qualification, controlled AI expenditure and personalized email outreach within the capabilities of Bluehost shared hosting.
+
+
+
+
