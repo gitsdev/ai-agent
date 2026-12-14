@@ -33,6 +33,23 @@ new class extends Component
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    <x-nav-link :href="route('lead-lists.index')" :active="request()->routeIs('lead-lists.*')" wire:navigate>
+                        {{ __('Lead lists') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('companies.index')" :active="request()->routeIs('companies.*')" wire:navigate>
+                        {{ __('Companies') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('contacts.index')" :active="request()->routeIs('contacts.*')" wire:navigate>
+                        {{ __('Contacts') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('imports.index')" :active="request()->routeIs('imports.*')" wire:navigate>
+                        {{ __('Imports') }}
+                    </x-nav-link>
+                    @can('sources.manage')
+                    <x-nav-link :href="route('sources.index')" :active="request()->routeIs('sources.*')" wire:navigate>
+                        {{ __('Sources') }}
+                    </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -84,6 +101,23 @@ new class extends Component
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')" wire:navigate>
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('lead-lists.index')" :active="request()->routeIs('lead-lists.*')" wire:navigate>
+                {{ __('Lead lists') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('companies.index')" :active="request()->routeIs('companies.*')" wire:navigate>
+                {{ __('Companies') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('contacts.index')" :active="request()->routeIs('contacts.*')" wire:navigate>
+                {{ __('Contacts') }}
+            </x-responsive-nav-link>
+            <x-responsive-nav-link :href="route('imports.index')" :active="request()->routeIs('imports.*')" wire:navigate>
+                {{ __('Imports') }}
+            </x-responsive-nav-link>
+            @can('sources.manage')
+            <x-responsive-nav-link :href="route('sources.index')" :active="request()->routeIs('sources.*')" wire:navigate>
+                {{ __('Sources') }}
+            </x-responsive-nav-link>
+            @endcan
         </div>
 
         <!-- Responsive Settings Options -->
