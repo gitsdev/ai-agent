@@ -28,6 +28,9 @@ class LeadListForm extends Form
 
     public string $keywords = '';
 
+    /** One URL per line: pages the user points discovery at (PRD §4.2 "user-provided URLs"). */
+    public string $source_urls = '';
+
     /** @var list<string> */
     public array $target_roles = ['owner', 'founder', 'executive', 'management', 'operations'];
 
@@ -51,6 +54,18 @@ class LeadListForm extends Form
             'business_category_id' => ['nullable', 'integer', Rule::exists('business_categories', 'id')
                 ->when($this->industry_id, fn ($r) => $r->where('industry_id', $this->industry_id))],
             'keywords' => ['nullable', 'string', 'max:500'],
+            'source_urls' => ['nullable', 'string', 'max:5000', function ($attr, $value, $fail) {
+                foreach (self::splitUrls((string) $value) as $url) {
+                    if (! preg_match('#^https?://#i', $url) || ! filter_var($url, FILTER_VALIDATE_URL)) {
+                        $fail("\"{$url}\" is not a valid http(s) URL.");
+                    } elseif (preg_match('#(^|\.)linkedin\.com$|(^|\.)google\.[a-z.]+$#i', (string) parse_url($url, PHP_URL_HOST))) {
+                        $fail('LinkedIn and Google pages cannot be crawled automatically.');
+                    }
+                }
+                if (count(self::splitUrls((string) $value)) > 50) {
+                    $fail('At most 50 source URLs per list.');
+                }
+            }],
             'target_roles' => ['required', 'array', 'min:1'],
             'target_roles.*' => [Rule::in(ContactRole::values())],
             'website_requirement' => ['required', Rule::enum(WebsiteRequirement::class)],
@@ -73,6 +88,7 @@ class LeadListForm extends Form
             $this->industry_id = $c->industry_id;
             $this->business_category_id = $c->business_category_id;
             $this->keywords = implode(', ', $c->keywords ?? []);
+            $this->source_urls = implode("\n", $c->source_urls ?? []);
             $this->target_roles = $c->target_roles ?? [];
             $this->website_requirement = $c->website_requirement->value;
             $this->email_requirement = $c->email_requirement->value;
@@ -97,11 +113,18 @@ class LeadListForm extends Form
                 'industry_id' => $this->industry_id ?: null,
                 'business_category_id' => $this->business_category_id ?: null,
                 'keywords' => $keywords ?: null,
+                'source_urls' => self::splitUrls($this->source_urls) ?: null,
                 'target_roles' => $roles,
                 'website_requirement' => $this->website_requirement,
                 'email_requirement' => $this->email_requirement,
                 'business_status_requirement' => $this->business_status_requirement,
             ],
         ];
+    }
+
+    /** @return list<string> */
+    public static function splitUrls(string $text): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/[\r\n]+/', $text)))));
     }
 }

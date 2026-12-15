@@ -6,10 +6,12 @@ use App\Enums\ContactRole;
 use App\Enums\EmailClassification;
 use App\Enums\ExtractionMethod;
 use App\Models\Company;
+use App\Models\CompanyDuplicateCandidate;
 use App\Models\ContactEmail;
 use App\Models\DataSource;
 use App\Models\LeadList;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Leads\CompanyMerger;
 use App\Services\Leads\ContactResolver;
 use App\Services\Leads\EmailService;
 use App\Services\Leads\EmailVerificationService;
@@ -112,6 +114,41 @@ class Show extends Component
         $this->listId = null;
     }
 
+    /** Possible duplicates found by fuzzy matching, in either direction, still awaiting review. */
+    private function pendingDuplicates()
+    {
+        return CompanyDuplicateCandidate::with(['company:id,name,primary_domain,city,country_code', 'duplicateOf:id,name,primary_domain,city,country_code'])
+            ->where('status', 'open')
+            ->where(fn ($q) => $q->where('company_id', $this->company->id)->orWhere('duplicate_of_id', $this->company->id))
+            ->get();
+    }
+
+    /** $keep = 'this' keeps this record and merges the other into it; 'other' does the reverse. */
+    public function mergeDuplicate(int $candidateId, string $keep, CompanyMerger $merger): void
+    {
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        $candidate = $this->pendingDuplicates()->firstWhere('id', $candidateId) ?? abort(404);
+        $other = $candidate->company_id === $this->company->id ? $candidate->duplicateOf : $candidate->company;
+        $this->authorize('update', $this->company);
+        $this->authorize('update', $other);
+
+        if ($keep === 'this') {
+            $merger->merge($other, $this->company, Auth::id());
+            session()->flash('success', "Merged \"{$other->name}\" into this company.");
+        } else {
+            $kept = $merger->merge($this->company, $other, Auth::id());
+            session()->flash('success', "Merged into \"{$kept->name}\".");
+            $this->redirectRoute('companies.show', $kept, navigate: true);
+        }
+    }
+
+    public function dismissDuplicate(int $candidateId, CompanyMerger $merger): void
+    {
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        $candidate = $this->pendingDuplicates()->firstWhere('id', $candidateId) ?? abort(404);
+        $merger->dismiss($candidate, Auth::id());
+    }
+
     public function deleteCompany(ActivityLogger $audit): void
     {
         $this->authorize('delete', $this->company);
@@ -134,6 +171,7 @@ class Show extends Component
         return view('livewire.companies.show', [
             'roles' => collect(ContactRole::cases())->mapWithKeys(fn ($r) => [$r->value => $r->label()])->all(),
             'classifications' => collect(EmailClassification::manuallyAssignable())->mapWithKeys(fn ($c) => [$c => ucfirst($c)])->all(),
+            'duplicates' => $this->pendingDuplicates(),
             'availableLists' => LeadList::whereNotIn('id', $this->company->leadLists->pluck('id'))->orderBy('name')->pluck('name', 'id')->all(),
         ])->title($this->company->name);
     }

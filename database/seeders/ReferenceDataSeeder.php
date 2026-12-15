@@ -55,47 +55,47 @@ class ReferenceDataSeeder extends Seeder
         'DE' => [false, true, 'UWG §7: unsolicited B2B marketing email generally requires prior consent.'],
     ];
 
-    /** Industry => [category => osm tags] */
+    /** Industry => [category => [OpenStreetMap tags, UK SIC 2007 codes]] */
     private const TAXONOMY = [
         'Food & Hospitality' => [
-            'Restaurants' => ['amenity' => 'restaurant'],
-            'Cafes' => ['amenity' => 'cafe'],
-            'Bars & Pubs' => ['amenity' => ['bar', 'pub']],
-            'Fast Food' => ['amenity' => 'fast_food'],
-            'Hotels' => ['tourism' => 'hotel'],
-            'Catering' => ['craft' => 'caterer'],
+            'Restaurants' => [['amenity' => 'restaurant'], ['56101']],
+            'Cafes' => [['amenity' => 'cafe'], ['56102']],
+            'Bars & Pubs' => [['amenity' => ['bar', 'pub']], ['56302']],
+            'Fast Food' => [['amenity' => 'fast_food'], ['56103']],
+            'Hotels' => [['tourism' => 'hotel'], ['55100']],
+            'Catering' => [['craft' => 'caterer'], ['56210']],
         ],
         'Marketing & Digital Agencies' => [
-            'Digital Agencies' => ['office' => 'advertising_agency'],
-            'Marketing Agencies' => ['office' => 'advertising_agency'],
-            'Web Design & Development' => ['office' => 'it'],
+            'Digital Agencies' => [['office' => 'advertising_agency'], ['73110', '62012']],
+            'Marketing Agencies' => [['office' => 'advertising_agency'], ['73110', '70210']],
+            'Web Design & Development' => [['office' => 'it'], ['62012', '62090']],
         ],
         'Retail & E-commerce' => [
-            'E-commerce Businesses' => null,
-            'Retail Stores' => ['shop' => '*'],
-            'Fashion & Apparel' => ['shop' => 'clothes'],
+            'E-commerce Businesses' => [null, ['47910']],
+            'Retail Stores' => [['shop' => '*'], ['47190']],
+            'Fashion & Apparel' => [['shop' => 'clothes'], ['47710']],
         ],
         'Logistics & Transport' => [
-            'Freight Forwarding' => ['office' => 'logistics'],
-            'Courier & Delivery' => ['office' => 'courier'],
-            'Warehousing' => ['building' => 'warehouse'],
+            'Freight Forwarding' => [['office' => 'logistics'], ['52290']],
+            'Courier & Delivery' => [['office' => 'courier'], ['53202']],
+            'Warehousing' => [['building' => 'warehouse'], ['52103', '52101']],
         ],
         'Technology' => [
-            'Software Companies' => ['office' => 'it'],
-            'IT Services' => ['office' => 'it'],
+            'Software Companies' => [['office' => 'it'], ['62012', '58290']],
+            'IT Services' => [['office' => 'it'], ['62020', '62090']],
         ],
         'Professional Services' => [
-            'Accounting' => ['office' => 'accountant'],
-            'Legal Services' => ['office' => 'lawyer'],
-            'Consulting' => ['office' => 'consulting'],
+            'Accounting' => [['office' => 'accountant'], ['69201', '69202', '69203']],
+            'Legal Services' => [['office' => 'lawyer'], ['69102', '69109']],
+            'Consulting' => [['office' => 'consulting'], ['70229']],
         ],
         'Healthcare' => [
-            'Clinics' => ['amenity' => 'clinic'],
-            'Dental Practices' => ['amenity' => 'dentist'],
-            'Pharmacies' => ['amenity' => 'pharmacy'],
+            'Clinics' => [['amenity' => 'clinic'], ['86210']],
+            'Dental Practices' => [['amenity' => 'dentist'], ['86230']],
+            'Pharmacies' => [['amenity' => 'pharmacy'], ['47730']],
         ],
         'Small & Medium Businesses' => [
-            'General SMB' => null,
+            'General SMB' => [null, null],
         ],
     ];
 
@@ -119,33 +119,35 @@ class ReferenceDataSeeder extends Seeder
 
         foreach (self::TAXONOMY as $industryName => $categories) {
             $industry = Industry::firstOrCreate(['slug' => Str::slug($industryName)], ['name' => $industryName]);
-            foreach ($categories as $categoryName => $osm) {
-                BusinessCategory::firstOrCreate(
+            foreach ($categories as $categoryName => [$osm, $sic]) {
+                BusinessCategory::updateOrCreate(
                     ['slug' => Str::slug($industryName.' '.$categoryName)],
-                    ['industry_id' => $industry->id, 'name' => $categoryName, 'osm_tags' => $osm],
+                    ['industry_id' => $industry->id, 'name' => $categoryName, 'osm_tags' => $osm, 'sic_codes' => $sic],
                 );
             }
         }
 
         // Built-in sources: always available, not crawled.
-        foreach ([DataSource::CSV_IMPORT => SourceType::Csv, DataSource::MANUAL_ENTRY => SourceType::Manual] as $name => $type) {
+        foreach ([DataSource::CSV_IMPORT => SourceType::Csv, DataSource::MANUAL_ENTRY => SourceType::Manual, DataSource::USER_URLS => SourceType::UserUrl] as $name => $type) {
             DataSource::firstOrCreate(['name' => $name, 'is_system' => true], [
                 'type' => $type,
+                'adapter' => $type === SourceType::UserUrl ? 'user_url' : null,
+                'crawl_delay_seconds' => 10,
                 'permission_status' => PermissionStatus::Approved,
-                'robots_status' => RobotsStatus::NotApplicable,
+                'robots_status' => $type === SourceType::UserUrl ? RobotsStatus::NotReviewed : RobotsStatus::NotApplicable,
                 'is_enabled' => true,
-                'review_notes' => 'Built-in: user-provided data.',
+                'review_notes' => $type === SourceType::UserUrl ? 'Built-in: URLs users add to a lead list. robots.txt, throttling and SSRF protection still apply.' : 'Built-in: user-provided data.',
                 'last_reviewed_at' => now(),
             ]);
         }
 
         // Candidate discovery sources for Phase 2: created PENDING, so an admin must review terms and approve.
         $candidates = [
-            ['OpenStreetMap (Overpass API)', 'overpass-api.de', SourceType::OpenData, null, 'overpass', 'https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances', 'ODbL licence: attribution required. Keep queries small; respect usage policy.'],
-            ['UK Companies House API', 'api.company-information.service.gov.uk', SourceType::Registry, 'GB', 'companies_house', 'https://developer.company-information.service.gov.uk/', 'Free API key. 600 requests / 5 min. Officers data = public register.'],
-            ['Wikidata', 'query.wikidata.org', SourceType::OpenData, null, 'wikidata', 'https://www.wikidata.org/wiki/Wikidata:Data_access', 'CC0. SPARQL endpoint with usage limits.'],
+            ['OpenStreetMap (Overpass API)', 'overpass-api.de', SourceType::OpenData, null, 'overpass', 'https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances', 'ODbL licence: attribution required. Keep queries small; respect usage policy.', 10, 2000],
+            ['UK Companies House API', 'api.company-information.service.gov.uk', SourceType::Registry, 'GB', 'companies_house', 'https://developer.company-information.service.gov.uk/', 'Free API key. 600 requests / 5 min. Officers and PSC data = public register.', 1, 50000],
+            ['Wikidata', 'query.wikidata.org', SourceType::OpenData, null, 'wikidata', 'https://www.wikidata.org/wiki/Wikidata:Data_access', 'CC0. SPARQL endpoint with usage limits.', 5, 2000],
         ];
-        foreach ($candidates as [$name, $domain, $type, $country, $adapter, $terms, $notes]) {
+        foreach ($candidates as [$name, $domain, $type, $country, $adapter, $terms, $notes, $delay, $daily]) {
             DataSource::firstOrCreate(['name' => $name], [
                 'domain' => $domain,
                 'type' => $type,
@@ -155,6 +157,8 @@ class ReferenceDataSeeder extends Seeder
                 'permission_status' => PermissionStatus::Pending,
                 'robots_status' => RobotsStatus::NotApplicable,
                 'review_notes' => $notes,
+                'crawl_delay_seconds' => $delay,
+                'max_pages_per_day' => $daily,
                 'is_enabled' => false,
             ]);
         }

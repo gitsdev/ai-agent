@@ -40,6 +40,16 @@ class LeadList extends Model
             ->withTimestamps();
     }
 
+    public function discoveryJobs(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(DiscoveryJob::class)->latest('id');
+    }
+
+    public function latestDiscoveryJob(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(DiscoveryJob::class)->latestOfMany();
+    }
+
     public function includedCompanies(): BelongsToMany
     {
         return $this->companies()->wherePivotIn('status', [MembershipStatus::Included->value, MembershipStatus::Finalized->value]);

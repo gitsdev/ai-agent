@@ -26,6 +26,7 @@ class CompanyResolver
     public function __construct(
         private readonly Normalizer $normalizer,
         private readonly ProvenanceRecorder $provenance,
+        private readonly DuplicateDetector $duplicates,
     ) {}
 
     /**
@@ -59,6 +60,9 @@ class CompanyResolver
                 array_intersect_key($attrs, array_flip([...self::FILLABLE, 'country_code'])),
                 $ctx->method, $ctx->sourceUrl, $ctx->dataSourceId, $ctx->confidence,
             );
+
+            // Similar names in the same city are flagged for review, never merged automatically.
+            $this->duplicates->check($company);
 
             return [$company, true];
         });

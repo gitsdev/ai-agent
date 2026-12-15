@@ -20,6 +20,31 @@
     <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-3"><x-flash /></div>
 
+        @if ($duplicates->isNotEmpty())
+            <div class="lg:col-span-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
+                <h3 class="font-semibold text-amber-900">Possible duplicate{{ $duplicates->count() > 1 ? 's' : '' }}</h3>
+                <p class="text-sm text-amber-800">These records have a very similar name in the same city. Merging moves contacts, emails, list memberships and provenance to the record you keep and fills its blank fields.</p>
+                <ul class="mt-2 space-y-2">
+                    @foreach ($duplicates as $d)
+                        @php $other = $d->company_id === $company->id ? $d->duplicateOf : $d->company; @endphp
+                        <li wire:key="dup-{{ $d->id }}" class="flex flex-wrap items-center justify-between gap-2 rounded bg-white px-3 py-2 text-sm">
+                            <span>
+                                <a href="{{ route('companies.show', $other) }}" wire:navigate class="font-medium text-indigo-700 hover:underline">{{ $other->name }}</a>
+                                <span class="text-gray-500">{{ $other->primary_domain }} · {{ $other->city }} {{ $other->country_code }} · {{ $d->similarity }}% similar</span>
+                            </span>
+                            @can('leads.review')
+                                <span class="flex gap-3">
+                                    <button wire:click="mergeDuplicate({{ $d->id }}, 'this')" wire:confirm="Merge &quot;{{ $other->name }}&quot; into this company? The other record is deleted." class="text-indigo-700 hover:underline">Keep this, merge other in</button>
+                                    <button wire:click="mergeDuplicate({{ $d->id }}, 'other')" wire:confirm="Merge this company into &quot;{{ $other->name }}&quot;? This record is deleted." class="text-indigo-700 hover:underline">Keep other</button>
+                                    <button wire:click="dismissDuplicate({{ $d->id }})" class="text-gray-600 hover:underline">Not a duplicate</button>
+                                </span>
+                            @endcan
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="lg:col-span-2 space-y-6">
             <x-card title="Contacts ({{ $company->contacts->count() }})">
                 @forelse ($company->contacts as $p)

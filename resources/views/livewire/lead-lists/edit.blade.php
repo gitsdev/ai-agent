@@ -47,6 +47,12 @@
                         <x-input-label for="keywords" value="Keywords (comma separated)" />
                         <x-text-input id="keywords" wire:model="form.keywords" class="mt-1 block w-full" placeholder="halal, fine dining" />
                     </div>
+                    <div class="md:col-span-2">
+                        <x-input-label for="source_urls" value="Source URLs (optional, one per line)" />
+                        <textarea id="source_urls" wire:model="form.source_urls" rows="3" class="mt-1 block w-full rounded-md border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="https://www.example-association.org/members"></textarea>
+                        <p class="mt-1 text-xs text-gray-500">Public pages such as association member lists. Discovery reads them politely (robots.txt, rate limits) and only extracts business details. LinkedIn and Google pages are not allowed.</p>
+                        <x-input-error :messages="$errors->get('form.source_urls')" class="mt-1" />
+                    </div>
                 </div>
             </x-card>
 

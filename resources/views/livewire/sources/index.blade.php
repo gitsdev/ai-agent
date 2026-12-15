@@ -21,6 +21,17 @@
                     <div><x-input-label value="robots.txt review" /><x-select wire:model="form.robots_status" :options="$robots" class="mt-1 w-full" /></div>
                     <div><x-input-label value="Crawl delay (seconds)" /><x-text-input type="number" wire:model="form.crawl_delay_seconds" class="mt-1 w-full" /></div>
                     <div><x-input-label value="Max pages per day" /><x-text-input type="number" wire:model="form.max_pages_per_day" class="mt-1 w-full" /></div>
+                    <div>
+                        <x-input-label value="Discovery adapter" />
+                        <x-select wire:model="form.adapter" :options="$adapters" placeholder="None (manual / CSV only)" class="mt-1 w-full" />
+                        <x-input-error :messages="$errors->get('form.adapter')" class="mt-1" />
+                    </div>
+                    <div class="md:col-span-2">
+                        <x-input-label value="Adapter configuration (JSON)" />
+                        <textarea wire:model="form.config" rows="4" class="mt-1 w-full border-gray-300 rounded-md shadow-sm font-mono text-xs" placeholder='{"start_urls": ["https://directory.example/members?page=1"], "item_xpath": "//div[@class=&quot;member&quot;]", "fields": {"name": ".//h3", "website": ".//a/@href"}, "next_xpath": "//a[@rel=&quot;next&quot;]/@href"}'></textarea>
+                        <p class="mt-1 text-xs text-gray-500">Directory adapter: start_urls ({city} and {keyword} placeholders allowed), item_xpath, fields, next_xpath. Without selectors it reads schema.org JSON-LD. Changing the adapter or configuration sends an approved source back for review.</p>
+                        <x-input-error :messages="$errors->get('form.config')" class="mt-1" />
+                    </div>
                     <div class="md:col-span-3"><x-input-label value="Review notes" /><textarea wire:model="form.review_notes" rows="2" class="mt-1 w-full border-gray-300 rounded-md shadow-sm text-sm"></textarea></div>
                     <div class="md:col-span-3 flex justify-end gap-2">
                         <x-secondary-button wire:click="$set('showForm', false)">Cancel</x-secondary-button>

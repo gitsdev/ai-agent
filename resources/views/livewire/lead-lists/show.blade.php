@@ -34,6 +34,8 @@
             </div>
         </div>
 
+        <livewire:lead-lists.discovery-panel :lead-list="$leadList" :key="'discovery-'.$leadList->id" />
+
         <x-card title="Add an existing company">
             <x-text-input wire:model.live.debounce.300ms="addSearch" placeholder="Search companies by name, domain or city…" class="w-full text-sm" />
             @if ($suggestions->isNotEmpty())
@@ -95,7 +97,7 @@
                     <td class="px-4 py-3"><x-badge>{{ $c->pivot->status->label() }}</x-badge> <span class="text-xs text-gray-400">{{ $c->pivot->added_via }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">No companies in this list yet. Add existing companies above or import a CSV. Automated discovery comes in Phase 2.</td></tr>
+                <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">No companies in this list yet. Start discovery above, add existing companies or import a CSV.</td></tr>
             @endforelse
         </x-table>
         <div>{{ $companies->links() }}</div>

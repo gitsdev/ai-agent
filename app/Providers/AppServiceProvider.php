@@ -2,21 +2,17 @@
 
 namespace App\Providers;
 
+use App\Services\Crawler\CurlTransport;
+use App\Services\Crawler\HttpTransport;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
-        //
+        $this->app->bind(HttpTransport::class, CurlTransport::class);
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
         //
