@@ -141,6 +141,18 @@ class ReferenceDataSeeder extends Seeder
             ]);
         }
 
+        // Website analysis of each company's own site (PRD §5.2). Disable it to stop all website fetching.
+        DataSource::firstOrCreate(['name' => DataSource::COMPANY_WEBSITES, 'is_system' => true], [
+            'type' => SourceType::CompanyWebsite,
+            'crawl_delay_seconds' => 10,
+            'max_pages_per_day' => 30,          // per website
+            'permission_status' => PermissionStatus::Approved,
+            'robots_status' => RobotsStatus::NotReviewed,
+            'is_enabled' => true,
+            'review_notes' => 'Built-in: reads up to 8 public pages of a company\'s own website (home, about, team, contact, services). robots.txt, a 10 s delay per site and SSRF protection apply.',
+            'last_reviewed_at' => now(),
+        ]);
+
         // Candidate discovery sources for Phase 2: created PENDING, so an admin must review terms and approve.
         $candidates = [
             ['OpenStreetMap (Overpass API)', 'overpass-api.de', SourceType::OpenData, null, 'overpass', 'https://wiki.openstreetmap.org/wiki/Overpass_API#Public_Overpass_API_instances', 'ODbL licence: attribution required. Keep queries small; respect usage policy.', 10, 2000],

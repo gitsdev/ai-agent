@@ -2,6 +2,8 @@
 
 namespace App\Services\Imports;
 
+use App\Services\Enrichment\EnrichmentRunner;
+use App\Services\Leads\ContactRanker;
 use App\Enums\EmailClassification;
 use App\Enums\ExtractionMethod;
 use App\Enums\ImportStatus;
@@ -287,6 +289,10 @@ class CsvImportService
 
         if ($list) {
             $this->lists->addCompanies($list, [$company->id], $import->user_id, 'csv');
+        }
+        app(ContactRanker::class)->refresh($company);
+        if (config('guild.enrichment.auto_after_discovery')) {
+            app(EnrichmentRunner::class)->queue($company);
         }
     }
 

@@ -62,6 +62,80 @@ class HtmlExtractor
         return array_values(array_unique($found));
     }
 
+    /**
+     * Emails hidden by Cloudflare's "email protection" (data-cfemail / #hex links): XOR-decoded.
+     *
+     * @return list<string>
+     */
+    public function protectedEmails(): array
+    {
+        $hex = [];
+        foreach ($this->xpath->query('//*[@data-cfemail]/@data-cfemail') as $attr) {
+            $hex[] = $attr->nodeValue;
+        }
+        foreach ($this->xpath->query('//a[contains(@href,"/cdn-cgi/l/email-protection#")]/@href') as $attr) {
+            $hex[] = substr($attr->nodeValue, strpos($attr->nodeValue, '#') + 1);
+        }
+
+        $found = [];
+        foreach ($hex as $h) {
+            if (! preg_match('/^(?:[0-9a-f]{2}){2,}$/i', $h)) {
+                continue;
+            }
+            $key = hexdec(substr($h, 0, 2));
+            $email = '';
+            for ($i = 2; $i < strlen($h); $i += 2) {
+                $email .= chr(hexdec(substr($h, $i, 2)) ^ $key);
+            }
+            if (filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $found[] = strtolower($email);
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /** @return list<array{url: string, text: string}> absolute http(s) links with their text */
+    public function links(): array
+    {
+        $out = [];
+        foreach ($this->xpath->query('//a[@href]') as $a) {
+            $href = trim($a->getAttribute('href'));
+            if ($href === '' || preg_match('/^(#|mailto:|tel:|javascript:|data:)/i', $href)) {
+                continue;
+            }
+            $url = $this->absolute($href);
+            if (! $url || ! preg_match('#^https?://#i', $url)) {
+                continue;
+            }
+            $text = $this->clean($a->textContent) ?? $this->clean($a->getAttribute('title')) ?? '';
+            $out[] = ['url' => $url, 'text' => mb_substr($text, 0, 120)];
+        }
+
+        return $out;
+    }
+
+    /** Visible text, one line per text node (scripts, styles and hidden templates removed). */
+    public function text(): string
+    {
+        $lines = [];
+        $q = '//body//text()[not(ancestor::script) and not(ancestor::style) and not(ancestor::noscript) and not(ancestor::template) and not(ancestor::svg)]';
+        foreach ($this->xpath->query($q) as $node) {
+            $line = trim(preg_replace('/\s+/u', ' ', $node->nodeValue));
+            if ($line !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /** Raw markup (for technology fingerprints in script/link tags). */
+    public function html(): string
+    {
+        return (string) $this->dom->saveHTML();
+    }
+
     /** @return list<string> */
     public function phones(): array
     {

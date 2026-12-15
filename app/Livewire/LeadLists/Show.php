@@ -6,6 +6,7 @@ use App\Enums\LeadListStatus;
 use App\Enums\MembershipStatus;
 use App\Models\Company;
 use App\Models\LeadList;
+use App\Services\Enrichment\EnrichmentRunner;
 use App\Services\Leads\LeadListService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -72,12 +73,24 @@ class Show extends Component
             'exclude' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Excluded),
             'finalize' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Finalized),
             'remove' => $svc->removeCompanies($this->leadList, $ids),
+            'analyse' => $this->queueAnalysis($ids),
             'move', 'copy' => $this->moveOrCopy($action, $ids, $svc),
             default => 0,
         };
 
         $this->selected = [];
         session()->flash('success', "{$n} compan".($n === 1 ? 'y' : 'ies').' updated.');
+    }
+
+    /** Queue website analysis for the selected companies; cron (or the company page) runs it. */
+    private function queueAnalysis(array $ids): int
+    {
+        abort_unless(Auth::user()->can('discovery.run'), 403);
+        $runner = app(EnrichmentRunner::class);
+
+        return Company::whereIn('id', $ids)->get()
+            ->filter(fn (Company $c) => $runner->queue($c, Auth::id(), force: true) !== null)
+            ->count();
     }
 
     private function moveOrCopy(string $action, array $ids, LeadListService $svc): int

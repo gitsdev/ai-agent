@@ -34,6 +34,8 @@ class DataSource extends Model
 
     public const USER_URLS = 'User-provided URLs';
 
+    public const COMPANY_WEBSITES = 'Company websites';
+
     /** Only these may be used by automated discovery workers. */
     public function scopeUsable(Builder $q): Builder
     {

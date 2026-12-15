@@ -9,7 +9,9 @@ use App\Models\DataSource;
 use App\Models\DiscoveryResult;
 use App\Models\DiscoveryTask;
 use App\Models\LeadList;
+use App\Services\Enrichment\EnrichmentRunner;
 use App\Services\Leads\CompanyResolver;
+use App\Services\Leads\ContactRanker;
 use App\Services\Leads\ContactResolver;
 use App\Services\Leads\EmailService;
 use App\Services\Leads\LeadListService;
@@ -98,6 +100,10 @@ class CandidateImporter
                 }
 
                 $this->lists->addCompanies($list, [$company->id], null, 'discovery');
+                app(ContactRanker::class)->refresh($company);
+                if (config('guild.enrichment.auto_after_discovery')) {
+                    app(EnrichmentRunner::class)->queue($company);
+                }
 
                 return $result($created ? 'created' : 'matched', $company, null, $newContacts);
             });

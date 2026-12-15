@@ -11,12 +11,15 @@ use App\Models\ContactEmail;
 use App\Models\DataSource;
 use App\Models\LeadList;
 use App\Services\Audit\ActivityLogger;
+use App\Services\Enrichment\EnrichmentRunner;
 use App\Services\Leads\CompanyMerger;
+use App\Services\Leads\ContactRanker;
 use App\Services\Leads\ContactResolver;
 use App\Services\Leads\EmailService;
 use App\Services\Leads\EmailVerificationService;
 use App\Services\Leads\LeadListService;
 use App\Services\Leads\ProvenanceContext;
+use App\Support\Deadline;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
@@ -35,6 +38,9 @@ class Show extends Component
     public string $generalEmailClassification = 'published';
 
     public ?int $listId = null;
+
+    /** Keep running analysis steps while the page is open (after the user starts one). */
+    public bool $analysing = false;
 
     public function mount(Company $company): void
     {
@@ -67,6 +73,7 @@ class Show extends Component
                 session()->flash('warning', 'That email address already belongs to a different company, so it was not added.');
             }
         }
+        app(ContactRanker::class)->refresh($this->company);
         $this->reset('contact');
         session()->flash('success', $created ? "Added {$contact->full_name}." : "{$contact->full_name} already existed; details updated.");
     }
@@ -104,6 +111,7 @@ class Show extends Component
         $this->authorize('delete', $contact);
         $audit->log('contact.deleted', $this->company, ['name' => $contact->full_name]);
         $contact->delete();
+        app(ContactRanker::class)->refresh($this->company);
     }
 
     public function addToList(LeadListService $svc): void
@@ -112,6 +120,32 @@ class Show extends Component
         $this->authorize('update', $list);
         $svc->addCompanies($list, [$this->company->id], Auth::id());
         $this->listId = null;
+    }
+
+    /** Queue a fresh website analysis and run its first step now (PRD §5.2). */
+    public function analyseWebsite(EnrichmentRunner $runner): void
+    {
+        $this->authorize('update', $this->company);
+        abort_unless(Auth::user()->can('discovery.run'), 403);
+        if (! $runner->queue($this->company, Auth::id(), force: true)) {
+            session()->flash('error', 'This company has no website to analyse.');
+
+            return;
+        }
+        $this->analysing = true;
+        $this->continueAnalysis($runner);
+    }
+
+    /** Polled while $analysing: runs whatever steps are due for this company (each site page waits for the crawl delay). */
+    public function continueAnalysis(EnrichmentRunner $runner): void
+    {
+        abort_unless(Auth::user()->can('discovery.run'), 403);
+        $runner->tick(Deadline::seconds((float) config('guild.processing.manual_tick_seconds')), $this->company->id);
+        $run = $this->company->latestEnrichment()->first();
+        if (! $run || ! $run->isActive()) {
+            $this->analysing = false;
+            $this->company->refresh();
+        }
     }
 
     /** Possible duplicates found by fuzzy matching, in either direction, still awaiting review. */
@@ -172,6 +206,7 @@ class Show extends Component
             'roles' => collect(ContactRole::cases())->mapWithKeys(fn ($r) => [$r->value => $r->label()])->all(),
             'classifications' => collect(EmailClassification::manuallyAssignable())->mapWithKeys(fn ($c) => [$c => ucfirst($c)])->all(),
             'duplicates' => $this->pendingDuplicates(),
+            'enrichment' => $this->company->latestEnrichment()->first(),
             'availableLists' => LeadList::whereNotIn('id', $this->company->leadLists->pluck('id'))->orderBy('name')->pluck('name', 'id')->all(),
         ])->title($this->company->name);
     }

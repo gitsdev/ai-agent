@@ -13,6 +13,7 @@ use App\Models\CompanyDuplicateCandidate;
 use App\Models\ContactEmail;
 use App\Models\DiscoveryJob;
 use App\Models\LeadList;
+use App\Models\WebsiteEnrichment;
 
 /** Dashboard KPIs (PRD §12). Metrics for later modules are added as they are delivered. */
 class DashboardStats
@@ -26,6 +27,9 @@ class DashboardStats
             'Businesses discovered' => Company::count(),
             'Decision-makers identified' => Contact::where('contact_role', '!=', ContactRole::Other->value)->count(),
             'Published emails' => (int) ($emails[EmailClassification::Published->value] ?? 0),
+            'Owners identified' => Company::where('owner_identified', true)->count(),
+            'Websites analysed' => Company::whereNotNull('last_enriched_at')->count(),
+            'Website analyses queued' => WebsiteEnrichment::whereIn('status', ['queued', 'running'])->count(),
             'Inferred emails' => (int) ($emails[EmailClassification::Inferred->value] ?? 0),
             'Leads awaiting review' => Company::where('review_status', ReviewStatus::Pending->value)->count(),
             'Active lead lists' => LeadList::where('status', LeadListStatus::Active->value)->count(),

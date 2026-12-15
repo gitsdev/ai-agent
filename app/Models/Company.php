@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Company extends Model
@@ -20,6 +21,7 @@ class Company extends Model
         'country_code', 'region', 'city', 'address', 'postal_code', 'phone_e164', 'general_email', 'description',
         'services', 'locations_count', 'size_estimate', 'social_links', 'tech_indicators', 'business_status',
         'opportunity_score', 'review_status', 'dedupe_key', 'linkedin_url', 'last_enriched_at', 'created_by',
+        'email_pattern', 'email_domain', 'mx_valid', 'mx_checked_at', 'owner_identified',
     ];
 
     protected $casts = [
@@ -28,6 +30,9 @@ class Company extends Model
         'tech_indicators' => 'array',
         'review_status' => ReviewStatus::class,
         'last_enriched_at' => 'datetime',
+        'mx_valid' => 'boolean',
+        'mx_checked_at' => 'datetime',
+        'owner_identified' => 'boolean',
     ];
 
     public function country(): BelongsTo
@@ -53,6 +58,16 @@ class Company extends Model
     public function emails(): HasMany
     {
         return $this->hasMany(ContactEmail::class);
+    }
+
+    public function enrichments(): HasMany
+    {
+        return $this->hasMany(WebsiteEnrichment::class);
+    }
+
+    public function latestEnrichment(): HasOne
+    {
+        return $this->hasOne(WebsiteEnrichment::class)->latestOfMany();
     }
 
     public function locations(): HasMany

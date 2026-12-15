@@ -60,6 +60,26 @@ return [
     ],
 
     // Contact priority (PRD §6.1): lower number = higher priority.
+    // Website analysis (PRD §5.2, PLAN §4.4).
+    'enrichment' => [
+        'max_pages' => (int) env('GUILD_ENRICH_MAX_PAGES', 8),
+        'refresh_days' => 90,                // re-analyse a site at most this often
+        'auto_after_discovery' => true,      // queue analysis for discovered companies with a website
+        'infer_emails' => true,              // generate "inferred" emails from a learned pattern (never "verified")
+    ],
+
+    // Contact relevance (PRD §6.4): weight of each role for the service being promoted, 0-100.
+    // The score = weight × confidence factor. Pick the active service in settings.
+    'relevance' => [
+        'service' => env('GUILD_RELEVANCE_SERVICE', 'restaurant_software'),
+        'matrix' => [
+            'restaurant_software' => ['owner' => 100, 'founder' => 95, 'executive' => 90, 'operations' => 85, 'technology' => 80, 'management' => 75, 'digital' => 70, 'other' => 20],
+            'ecommerce' => ['owner' => 95, 'founder' => 95, 'digital' => 95, 'executive' => 85, 'technology' => 85, 'management' => 65, 'operations' => 60, 'other' => 20],
+            'custom_software' => ['owner' => 95, 'founder' => 95, 'technology' => 95, 'executive' => 90, 'operations' => 75, 'digital' => 75, 'management' => 70, 'other' => 20],
+            'general' => ['owner' => 100, 'founder' => 95, 'executive' => 90, 'management' => 75, 'operations' => 70, 'technology' => 70, 'digital' => 65, 'other' => 20],
+        ],
+    ],
+
     'contact_priority' => [
         'owner' => 1,
         'founder' => 2,
