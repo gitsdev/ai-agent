@@ -11,6 +11,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(HttpTransport::class, CurlTransport::class);
+        $this->app->bind(\App\Services\Enrichment\PersonExtractor::class, \App\Services\Enrichment\RulePersonExtractor::class);
     }
 
     public function boot(): void

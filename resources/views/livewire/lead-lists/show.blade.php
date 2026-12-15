@@ -59,6 +59,7 @@
                     <button wire:click="bulk('finalize')" class="text-indigo-700 hover:underline">Finalize</button>
                     <button wire:click="bulk('include')" class="text-indigo-700 hover:underline">Include</button>
                     <button wire:click="bulk('exclude')" class="text-indigo-700 hover:underline">Exclude</button>
+                    @can('discovery.run')<button wire:click="bulk('analyse')" class="text-indigo-700 hover:underline" title="Queue website analysis (companies with a website)">Analyse websites</button>@endcan
                     <button wire:click="bulk('remove')" wire:confirm="Remove the selected companies from this list? The company records are kept." class="text-red-700 hover:underline">Remove</button>
                     <x-select wire:model="moveTo" :options="$otherLists" placeholder="Other list…" class="py-1" />
                     <button wire:click="bulk('move')" class="text-indigo-700 hover:underline">Move</button>
@@ -92,6 +93,7 @@
                         @if ($top = $c->contacts->first())
                             {{ $top->full_name }} <span class="text-xs text-gray-500">{{ $top->contact_role->label() }}</span>
                         @else <span class="text-gray-400">—</span> @endif
+                        @if ($c->owner_identified === false)<x-badge color="amber" class="ml-1">no owner</x-badge>@endif
                     </td>
                     <td class="px-4 py-3 text-right tabular-nums">{{ $c->contacts_count }} / {{ $c->emails_count }}</td>
                     <td class="px-4 py-3"><x-badge>{{ $c->pivot->status->label() }}</x-badge> <span class="text-xs text-gray-400">{{ $c->pivot->added_via }}</span></td>

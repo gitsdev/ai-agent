@@ -1,8 +1,12 @@
-<div>
+<div @if ($analysing) wire:poll.5s="continueAnalysis" @endif>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">{{ $company->name }}</h2>
+                <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                    {{ $company->name }}
+                    @if ($company->owner_identified === true)<x-badge color="green" class="ml-2 align-middle">Owner identified</x-badge>
+                    @elseif ($company->owner_identified === false)<x-badge color="amber" class="ml-2 align-middle" title="No owner found yet; the next decision-makers by priority are used">Owner not identified</x-badge>@endif
+                </h2>
                 <p class="text-sm text-gray-500">
                     {{ collect([$company->city, $company->region, $company->country?->name])->filter()->implode(', ') }}
                     @if ($company->website) · <a href="{{ $company->website }}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">{{ $company->primary_domain }}</a>@endif
@@ -54,7 +58,10 @@
                                 <span class="font-medium">{{ $p->full_name }}</span>
                                 <span class="text-sm text-gray-500">{{ $p->job_title }}</span>
                                 <div class="mt-1 flex flex-wrap gap-1">
+                                    @if ($p->is_primary)<x-badge color="green" title="Contacted first: highest-priority decision-maker">Primary contact</x-badge>@endif
                                     <x-badge color="{{ $p->priority === 1 ? 'green' : 'gray' }}">P{{ $p->priority }} · {{ $p->contact_role->label() }}</x-badge>
+                                    @if ($p->relevance_score !== null)<x-badge color="blue" title="Relevance to the promoted service × confidence">Relevance {{ $p->relevance_score }}</x-badge>@endif
+                                    @if ($p->confidence !== null)<span class="text-xs text-gray-500">confidence {{ $p->confidence }}%</span>@endif
                                     <x-badge>{{ $p->status->label() }}</x-badge>
                                     @if ($p->linkedin_url)<a href="{{ $p->linkedin_url }}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-600 hover:underline">LinkedIn</a>@endif
                                     @if ($p->phone_e164)<span class="text-xs text-gray-600">{{ $p->phone_e164 }}</span>@endif
@@ -106,6 +113,61 @@
         </div>
 
         <div class="space-y-6">
+            <x-card title="Website analysis">
+                @if (! $company->website)
+                    <p class="text-sm text-gray-500">No website on record. Add one (Edit) to analyse it.</p>
+                @else
+                    @if ($enrichment)
+                        <div class="flex flex-wrap items-center gap-2 text-sm">
+                            <x-badge :color="$enrichment->status->color()">{{ $enrichment->status->label() }}</x-badge>
+                            <span class="text-gray-600">{{ $enrichment->pages_fetched }} page(s) read</span>
+                            @if ($enrichment->finished_at)<span class="text-gray-500">· {{ $enrichment->finished_at->diffForHumans() }}</span>@endif
+                        </div>
+                        @if ($enrichment->isActive())
+                            <p class="mt-1 text-xs text-gray-500">{{ count($enrichment->queued_urls ?? []) }} page(s) left. Pages of one site are read at least {{ (int) \App\Models\DataSource::system(\App\Models\DataSource::COMPANY_WEBSITES)->crawl_delay_seconds }} s apart.</p>
+                        @endif
+                        @if ($enrichment->last_error)<p class="mt-2 text-sm text-amber-800">{{ $enrichment->last_error }}</p>@endif
+                        @if ($sum = $enrichment->summary)
+                            <p class="mt-2 text-sm text-gray-700">
+                                Found {{ $sum['people_found'] ?? 0 }} decision-maker(s) ({{ $sum['contacts_created'] ?? 0 }} new),
+                                {{ $sum['published_emails'] ?? 0 }} published and {{ $sum['inferred_emails'] ?? 0 }} inferred email(s).
+                            </p>
+                        @endif
+                    @else
+                        <p class="text-sm text-gray-500">Not analysed yet.</p>
+                    @endif
+
+                    @php $tech = $company->tech_indicators; @endphp
+                    @if ($tech)
+                        <div class="mt-3 flex flex-wrap gap-1">
+                            @foreach ($tech['technologies'] ?? [] as $t)<x-badge title="{{ $t['category'] }}">{{ $t['name'] }}</x-badge>@endforeach
+                            @if (! ($tech['https'] ?? true))<x-badge color="amber">No HTTPS</x-badge>@endif
+                            @if (! ($tech['mobile_viewport'] ?? true))<x-badge color="amber">No mobile layout</x-badge>@endif
+                            @if (! empty($tech['copyright_year']))<x-badge>© {{ $tech['copyright_year'] }}</x-badge>@endif
+                            @if (! collect($tech['technologies'] ?? [])->whereIn('category', ['booking', 'ordering'])->count())<x-badge color="amber" title="No online booking or ordering widget detected">No online booking/ordering</x-badge>@endif
+                        </div>
+                    @endif
+                    @if ($company->email_pattern)
+                        <p class="mt-2 text-xs text-gray-600">Email pattern: <span class="font-mono">{{ $company->email_pattern.'@'.$company->email_domain }}</span>
+                            · MX {{ $company->mx_valid ? 'found' : 'not found' }}</p>
+                    @endif
+                    @if ($company->social_links)
+                        <p class="mt-2 text-xs">@foreach ($company->social_links as $link)<a href="{{ $link }}" target="_blank" rel="noopener noreferrer" class="mr-2 text-indigo-600 hover:underline">{{ parse_url($link, PHP_URL_HOST) }}</a>@endforeach</p>
+                    @endif
+
+                    @can('discovery.run')
+                        <div class="mt-3">
+                            @if ($enrichment?->isActive())
+                                <span class="text-sm text-gray-600" wire:loading.remove wire:target="continueAnalysis">{{ $analysing ? 'Analysing…' : 'Queued: the server cron continues it every 15 minutes.' }}</span>
+                                @unless ($analysing)<x-secondary-button wire:click="$set('analysing', true)">Continue now</x-secondary-button>@endunless
+                            @else
+                                <x-secondary-button wire:click="analyseWebsite" wire:loading.attr="disabled">{{ $enrichment ? 'Analyse again' : 'Analyse website' }}</x-secondary-button>
+                            @endif
+                        </div>
+                    @endcan
+                @endif
+            </x-card>
+
             <x-card title="Details">
                 <dl class="space-y-2 text-sm">
                     @foreach (['Registered name' => $company->registered_name, 'Industry' => $company->industry?->name, 'Category' => $company->category?->name, 'Phone' => $company->phone_e164, 'Address' => trim($company->address.' '.$company->postal_code), 'LinkedIn' => $company->linkedin_url, 'Review status' => $company->review_status->label()] as $label => $value)

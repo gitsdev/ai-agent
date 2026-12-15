@@ -74,6 +74,7 @@ class Edit extends Component
         ]);
         $dirty = $this->contact->getDirty();
         $this->contact->save();
+        app(\App\Services\Leads\ContactRanker::class)->refresh($this->contact->company);
 
         $tracked = array_map(fn ($v) => $v instanceof \BackedEnum ? $v->value : $v,
             array_diff_key($dirty, array_flip(['normalized_name', 'priority', 'status', 'updated_at'])));

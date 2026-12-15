@@ -66,7 +66,7 @@ class EmailService
             $this->provenance->record($model, 'email', $email, $ctx->method, $ctx->sourceUrl, $ctx->dataSourceId, $ctx->confidence);
         }
 
-        if ($contact && $contact->status === ContactStatus::Identified) {
+        if ($contact && $contact->status === ContactStatus::Identified && $model->classification !== EmailClassification::Inferred) {
             $contact->update(['status' => ContactStatus::EmailFound]);
         }
 

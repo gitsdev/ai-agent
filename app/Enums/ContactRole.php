@@ -35,19 +35,23 @@ enum ContactRole: string
         };
     }
 
-    /** Best-effort mapping from a job title; AI refines ambiguous cases later (Phase 3/4). */
+    /**
+     * Best-effort mapping from a job title, in English and common European languages
+     * (e.g. German "Inhaber", "Geschäftsführer" from an Impressum page). AI refines unclear titles in Phase 4.
+     */
     public static function fromTitle(?string $title): self
     {
-        $t = ' '.strtolower((string) $title).' ';
+        $t = ' '.mb_strtolower((string) $title).' ';
+        $is = fn (string $words) => (bool) preg_match('/(?<![\p{L}])('.$words.')(?![\p{L}])/u', $t);
 
         return match (true) {
-            (bool) preg_match('/\b(owner|proprietor|co-owner|co owner)\b/', $t) => self::Owner,
-            (bool) preg_match('/\b(founder|co-founder|cofounder)\b/', $t) => self::Founder,
-            (bool) preg_match('/\b(ceo|chief executive|president|managing director|\bmd\b|managing partner)\b/', $t) => self::Executive,
-            (bool) preg_match('/\b(cto|cio|chief technology|chief information|it director|head of it|technology (head|director)|it manager)\b/', $t) => self::Technology,
-            (bool) preg_match('/\b(e-?commerce|digital transformation|head of digital|digital director|online)\b/', $t) => self::Digital,
-            (bool) preg_match('/\b(operations|coo|chief operating)\b/', $t) => self::Operations,
-            (bool) preg_match('/\b(general manager|business director|director|partner|manager)\b/', $t) => self::Management,
+            $is('owner|proprietor|co-owner|co owner|inhaber|inhaberin|eigentümer|propriétaire|propietari[oa]|dueñ[oa]|titolare|proprietari[oa]|eigenaar|dono|dona') => self::Owner,
+            $is('founder|co-founder|cofounder|gründer|gründerin|mitgründer|fondat(eur|rice)|cofondat(eur|rice)|fundador|fundadora|fondat(ore|rice)|oprichter|medeoprichter') => self::Founder,
+            $is('ceo|chief executive|president|managing director|md|managing partner|geschäftsführer|geschäftsführerin|pdg|président|directeur général|directrice générale|gérant|gérante|director general|directora general|amministratore delegato|direttore generale|algemeen directeur|directeur-eigenaar') => self::Executive,
+            $is('cto|cio|chief technology|chief information|it director|head of it|technology (head|director)|it manager|it-leiter|directeur informatique|responsable informatique|director de tecnología|responsabile it') => self::Technology,
+            $is('e-?commerce|digital transformation|head of digital|digital director|online manager|digital manager|marketing digital') => self::Digital,
+            $is('operations|coo|chief operating|betriebsleiter|betriebsleiterin|directeur des opérations|director de operaciones|responsabile operativo') => self::Operations,
+            $is('general manager|business director|director|partner|manager|leiter|leiterin|directeur|directrice|gerente|direttore|direttrice|bedrijfsleider') => self::Management,
             default => self::Other,
         };
     }
