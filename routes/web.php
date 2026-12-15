@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Ai;
 use App\Livewire\Companies;
 use App\Livewire\Contacts;
 use App\Livewire\Imports;
@@ -36,6 +37,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('imports/{import}', Imports\Show::class)->name('imports.show');
 
     Route::get('sources', Sources\Index::class)->middleware('permission:sources.manage')->name('sources.index');
+
+    Route::get('ai', Ai\Usage::class)->middleware('permission:ai.usage.view')->name('ai.usage');
+    Route::get('ai/settings', Ai\Settings::class)->middleware('permission:ai.budget.manage')->name('ai.settings');
 });
 
 require __DIR__.'/auth.php';

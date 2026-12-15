@@ -36,18 +36,47 @@ return [
             'api_key' => env('ANTHROPIC_API_KEY'),
             'daily_budget_usd' => (float) env('CLAUDE_DAILY_BUDGET_USD', 0.10),
             'model' => env('CLAUDE_MODEL', 'claude-opus-5-5'),
+            // Anthropic list prices per million tokens for the default model (check before go-live; editable in AI settings).
+            'input_price_per_mtok' => 4.00,
+            'output_price_per_mtok' => 20.00,
+            'timeout_seconds' => 30,
             'safety_margin' => 0.15,
             'reservation_ttl_minutes' => 5,
             'near_limit_ratio' => 0.80,
         ],
         'gemini' => [
             'api_key' => env('GEMINI_API_KEY'),
-            'model' => env('GEMINI_MODEL', ''),
+            'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+            'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
+            // Conservative defaults (published rates vary; verify on ai.google.dev/pricing and edit in AI settings).
+            'input_price_per_mtok' => 1.50,
+            'output_price_per_mtok' => 7.50,
+            'requests_per_minute' => 10,
+            'timeout_seconds' => 25,
             'monthly_soft_cap_usd' => (float) env('GEMINI_MONTHLY_SOFT_CAP_USD', 10),
         ],
     ],
 
-    // Lead scoring weights (PRD §8.1) — must total 100.
+    // What Guild IT Solutions offers; used by the qualification prompts (PRD §8.2 "Recommended Guild service").
+    'offer' => [
+        'company' => 'Guild IT Solutions',
+        'services' => [
+            'Restaurant & hospitality software (online ordering, table booking, POS integration, loyalty)',
+            'Custom software development',
+            'E-commerce websites and online stores',
+            'Mobile app development',
+            'Website design and redevelopment',
+            'Business process automation and integrations (ERP/CRM, accounting, inventory)',
+            'IT consulting and digital transformation',
+        ],
+    ],
+
+    // Automatic AI work after discovery/analysis (only when a provider is configured).
+    'qualification' => [
+        'auto' => true,
+        'max_page_chars' => 12000,      // website text sent to the AI per company
+    ],
+
     'scoring' => [
         'weights' => [
             'service_relevance' => 30,

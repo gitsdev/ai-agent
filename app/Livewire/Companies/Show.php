@@ -10,7 +10,15 @@ use App\Models\CompanyDuplicateCandidate;
 use App\Models\ContactEmail;
 use App\Models\DataSource;
 use App\Models\LeadList;
+use App\Models\LeadScore;
 use App\Services\Audit\ActivityLogger;
+use App\Enums\AiTaskStatus;
+use App\Enums\AiTaskType;
+use App\Models\AiTask;
+use App\Models\CompanyInsight;
+use App\Services\AI\AIBudgetService;
+use App\Services\AI\AiWorkflow;
+use App\Services\AI\LeadScoringService;
 use App\Services\Enrichment\EnrichmentRunner;
 use App\Services\Leads\CompanyMerger;
 use App\Services\Leads\ContactRanker;
@@ -41,6 +49,9 @@ class Show extends Component
 
     /** Keep running analysis steps while the page is open (after the user starts one). */
     public bool $analysing = false;
+
+    /** Keep running this company's AI tasks while the page is open (after the user starts qualification). */
+    public bool $qualifying = false;
 
     public function mount(Company $company): void
     {
@@ -148,6 +159,51 @@ class Show extends Component
         }
     }
 
+    /** PRD §8: queue website analysis / scoring for this company and run the first task now. */
+    public function qualify(AiWorkflow $ai): void
+    {
+        $this->authorize('update', $this->company);
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        if (! $ai->providersAvailable()) {
+            session()->flash('error', 'No AI provider is configured. Add GEMINI_API_KEY (and optionally ANTHROPIC_API_KEY) to .env and enable the provider in AI settings.');
+
+            return;
+        }
+        $ai->qualify($this->company, Auth::id());
+        $this->qualifying = true;
+        $this->continueQualification($ai);
+    }
+
+    /** PRD §9.2: detailed qualification with Claude, within the daily budget (Gemini if it does not fit). */
+    public function deepAnalysis(AiWorkflow $ai): void
+    {
+        $this->authorize('update', $this->company);
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        if (! $ai->providersAvailable()) {
+            session()->flash('error', 'No AI provider is configured.');
+
+            return;
+        }
+        $ai->queue($this->company, AiTaskType::ComplexQualification, ['force_claude' => true], Auth::id());
+        $this->qualifying = true;
+        $this->continueQualification($ai);
+    }
+
+    /** Polled while $qualifying: one AI call per request. */
+    public function continueQualification(AiWorkflow $ai): void
+    {
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        $status = $ai->runOne($this->company);
+        if ($status === AiTaskStatus::NeedsReview || $status === AiTaskStatus::Failed) {
+            session()->flash('warning', 'An AI task could not be completed; see the AI qualification card.');
+        }
+        $due = $ai->pendingFor($this->company)->contains(fn (AiTask $t) => $t->status !== AiTaskStatus::AwaitingBudget);
+        if (! $due) {
+            $this->qualifying = false;
+            $this->company->refresh();
+        }
+    }
+
     /** Possible duplicates found by fuzzy matching, in either direction, still awaiting review. */
     private function pendingDuplicates()
     {
@@ -207,6 +263,11 @@ class Show extends Component
             'classifications' => collect(EmailClassification::manuallyAssignable())->mapWithKeys(fn ($c) => [$c => ucfirst($c)])->all(),
             'duplicates' => $this->pendingDuplicates(),
             'enrichment' => $this->company->latestEnrichment()->first(),
+            'score' => LeadScore::where('company_id', $this->company->id)->where('is_current', true)->latest('id')->first(),
+            'insight' => CompanyInsight::where('company_id', $this->company->id)->where('task_type', AiTaskType::WebsiteSummary->value)->latest('id')->first(),
+            'aiTasks' => AiTask::where('company_id', $this->company->id)->latest('id')->limit(5)->get(),
+            'scoreLabels' => LeadScoringService::LABELS,
+            'claudeBudget' => app(AIBudgetService::class)->status(),
             'availableLists' => LeadList::whereNotIn('id', $this->company->leadLists->pluck('id'))->orderBy('name')->pluck('name', 'id')->all(),
         ])->title($this->company->name);
     }

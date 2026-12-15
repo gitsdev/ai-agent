@@ -59,6 +59,7 @@
                     <button wire:click="bulk('finalize')" class="text-indigo-700 hover:underline">Finalize</button>
                     <button wire:click="bulk('include')" class="text-indigo-700 hover:underline">Include</button>
                     <button wire:click="bulk('exclude')" class="text-indigo-700 hover:underline">Exclude</button>
+                    @can('leads.review')<button wire:click="bulk('qualify')" class="text-indigo-700 hover:underline" title="Queue AI website analysis and lead scoring">Qualify with AI</button>@endcan
                     @can('discovery.run')<button wire:click="bulk('analyse')" class="text-indigo-700 hover:underline" title="Queue website analysis (companies with a website)">Analyse websites</button>@endcan
                     <button wire:click="bulk('remove')" wire:confirm="Remove the selected companies from this list? The company records are kept." class="text-red-700 hover:underline">Remove</button>
                     <x-select wire:model="moveTo" :options="$otherLists" placeholder="Other list…" class="py-1" />
@@ -75,6 +76,7 @@
                     <th class="px-4 py-3">Company</th>
                     <th class="px-4 py-3">Location</th>
                     <th class="px-4 py-3">Category</th>
+                    <th class="px-4 py-3 text-right"><button wire:click="$set('sort', '{{ $sort === 'score' ? 'name' : 'score' }}')" class="uppercase hover:underline" title="Sort by lead score">Score {{ $sort === 'score' ? '↓' : '' }}</button></th>
                     <th class="px-4 py-3">Top contact</th>
                     <th class="px-4 py-3 text-right">Contacts / emails</th>
                     <th class="px-4 py-3">Membership</th>
@@ -89,6 +91,11 @@
                     </td>
                     <td class="px-4 py-3">{{ $c->city }} {{ $c->country_code }}</td>
                     <td class="px-4 py-3">{{ $c->category?->name ?? '—' }}</td>
+                    <td class="px-4 py-3 text-right tabular-nums">
+                        @if ($c->opportunity_score !== null)
+                            <x-badge :color="$c->opportunity_score >= 75 ? 'green' : ($c->opportunity_score >= 50 ? 'blue' : 'gray')">{{ $c->opportunity_score }}</x-badge>
+                        @else <span class="text-gray-400">—</span> @endif
+                    </td>
                     <td class="px-4 py-3">
                         @if ($top = $c->contacts->first())
                             {{ $top->full_name }} <span class="text-xs text-gray-500">{{ $top->contact_role->label() }}</span>
@@ -99,7 +106,7 @@
                     <td class="px-4 py-3"><x-badge>{{ $c->pivot->status->label() }}</x-badge> <span class="text-xs text-gray-400">{{ $c->pivot->added_via }}</span></td>
                 </tr>
             @empty
-                <tr><td colspan="7" class="px-4 py-10 text-center text-gray-500">No companies in this list yet. Start discovery above, add existing companies or import a CSV.</td></tr>
+                <tr><td colspan="8" class="px-4 py-10 text-center text-gray-500">No companies in this list yet. Start discovery above, add existing companies or import a CSV.</td></tr>
             @endforelse
         </x-table>
         <div>{{ $companies->links() }}</div>

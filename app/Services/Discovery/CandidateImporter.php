@@ -104,6 +104,7 @@ class CandidateImporter
                 if (config('guild.enrichment.auto_after_discovery')) {
                     app(EnrichmentRunner::class)->queue($company);
                 }
+                app(\App\Services\AI\AiWorkflow::class)->afterCreated($company);   // no website: score from what we have
 
                 return $result($created ? 'created' : 'matched', $company, null, $newContacts);
             });

@@ -127,6 +127,8 @@ class WebsiteEnricher
             if (! $note) {
                 $html = new HtmlExtractor($res->body, $res->url);
                 $findings = $this->collect($findings, $this->analyzer->analyze($html, $res->url, $company->country_code), $res->url);
+                // Trimmed visible text for the AI website analysis (Phase 4).
+                $findings['pages'][$res->url] = mb_substr($html->text(), 0, 4000);
                 if ($isHome) {
                     $max = (int) config('guild.enrichment.max_pages');
                     $queued = $this->finder->find($html->links(), $domain, $max - 1, [$url, $res->url]);

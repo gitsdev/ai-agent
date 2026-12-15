@@ -113,6 +113,7 @@ class EnrichmentRunner
         } catch (SkipEnrichmentException $e) {
             $run->update(['status' => EnrichmentStatus::Skipped, 'last_error' => $e->getMessage(), 'locked_until' => null, 'finished_at' => now()]);
             $run->company->forceFill(['last_enriched_at' => now()])->saveQuietly();   // don't retry daily
+            app(\App\Services\AI\AiWorkflow::class)->afterEnrichment($run->company);
 
             return true;
         } catch (Throwable $e) {
@@ -131,6 +132,7 @@ class EnrichmentRunner
         if ($finished) {
             $run->update(['status' => EnrichmentStatus::Done, 'locked_until' => null, 'finished_at' => now(), 'last_error' => null]);
             $this->audit->log('company.website_analysed', $run->company, $run->summary ?? [], $run->requested_by);
+            app(\App\Services\AI\AiWorkflow::class)->afterEnrichment($run->company);
 
             return true;
         }

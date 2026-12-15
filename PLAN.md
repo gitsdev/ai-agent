@@ -232,12 +232,12 @@ Each line runs `/usr/local/bin/php /home/<acct>/guild/artisan <cmd>`, and each c
 |---|---|---|
 | 0,15,30,45 | `guild:discovery-tick` | Seed, listing and site fetch tasks |
 | 2,17,32,47 | `guild:enrichment-tick` | Website analysis and contact extraction |
-| 4,19,34,49 | `guild:ai-tick` | Runs `queue:work database --stop-when-empty --max-time=40 --tries=3` in-process |
+| 4,19,34,49 | `guild:ai-tick` | Runs due AI tasks (website analysis, scoring, detailed qualification, role classification); stops starting new calls when less than one provider timeout (about 33 s) is left |
 | 6,21,36,51 | `guild:campaign-send-tick` | Due messages, inside caps |
 | 8,23,38,53 | `guild:followup-tick` | Eligibility and stopping |
 | 12,27,42,57 | `guild:import-tick` | Continues CSV imports (also processed live while the import page is open) |
 | 10,25,40,55 | `guild:recovery-tick` | Expired locks, expired AI reservations, failed tasks with backoff |
-| 00:05 UTC daily | `guild:budget-rollover` | Creates the next `ai_daily_budgets` rows, closes the previous day |
+| 00:05 UTC daily | `guild:budget-rollover` | Opens the new UTC budget day, expires stale reservations, requeues tasks awaiting the Claude budget |
 | 00:20 UTC daily | `guild:maintenance` | Prune logs, `daily_stats`, disable sources overdue for review, cache cleanup |
 
 Staggering keeps at most about 1–2 PHP processes running at a time, well below the limit of 25.
@@ -360,7 +360,9 @@ Each phase ends with a deployable build and the acceptance checks listed.
 - EmailClassifier (published, inferred with MX, unknown) with verification locked down; contact relevance scoring.
 - **Check:** the owner gets priority 1; inferred emails are never shown or exported as verified (tested).
 
-### Phase 4 — AI enrichment and budget
+### Phase 4 — AI enrichment and budget  ✅ done 2026-12-15 (branch phase-4-ai-enrichment)
+> Done: `AIProviderRouter` (per-task routing in `ai_task_settings`: preferred provider, escalate at lead score, Claude allowed, Gemini fallback, max tokens, effort), `ClaudeClient` (official `anthropic-ai/sdk`, structured JSON output, SDK retries off, free token counting for the estimate) and `GeminiClient` (REST with `responseJsonSchema`, RPM limiter). `AIBudgetService`: the day's row is locked FOR UPDATE, reservations at input × price + max_tokens × price + 15 %, committed at actual cost, released when the call certainly did not reach Anthropic, expired (counted at the estimate) by recovery; amounts in micro-dollars. A Claude refusal or invalid output falls back to Gemini (no server-side Claude fallback models, so every Claude call stays within its reservation); bad Gemini output is retried once and then sent for review. Versioned prompts (ws-1, ls-1, cq-1, cr-1) with JSON schemas; page text is passed as untrusted data. `AiWorkflow`: website analysis → lead scoring → detailed qualification (Claude, from score 75) and AI contact-role classification, as a leased task queue (`guild:ai-tick`, `guild:budget-rollover`, recovery). `LeadScoringService`: AI sub-scores for four criteria, decision-maker availability and data reliability computed from the database, weights applied in PHP (changing them re-scores without AI calls); facts must cite a page that was sent, otherwise they become assumptions. Screens: AI usage dashboard (§9.7), AI settings (providers and prices, routing, daily limit (audited), weights, promoted service, auto-qualification), "AI qualification" card on the company page, score column and "Qualify with AI" bulk action on lead lists, dashboard tiles. 171 tests passing; the 20-process budget race test ran on the local MariaDB 10.4 (InnoDB row locks), still to be repeated on MySQL 8 before go-live. Not yet run against the live Gemini and Claude APIs (tests use scripted responses).
+
 - GeminiService, ClaudeService (official SDK), AIProviderRouter, AIBudgetService, AIUsageLogger, PromptRegistry with versioned prompts and JSON schemas.
 - Website analysis, opportunity identification, lead scoring with configurable weights, Claude escalation rules.
 - **Budget concurrency test:** 20 parallel reservations against $0.10 never exceed it (run against MySQL 8 with real parallel processes), plus tests for expiry, reconciliation and fallback.

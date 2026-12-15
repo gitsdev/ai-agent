@@ -50,6 +50,11 @@ new class extends Component
                         {{ __('Sources') }}
                     </x-nav-link>
                     @endcan
+                    @can('ai.usage.view')
+                    <x-nav-link :href="route('ai.usage')" :active="request()->routeIs('ai.*')" wire:navigate>
+                        {{ __('AI usage') }}
+                    </x-nav-link>
+                    @endcan
                 </div>
             </div>
 
@@ -116,6 +121,11 @@ new class extends Component
             @can('sources.manage')
             <x-responsive-nav-link :href="route('sources.index')" :active="request()->routeIs('sources.*')" wire:navigate>
                 {{ __('Sources') }}
+            </x-responsive-nav-link>
+            @endcan
+            @can('ai.usage.view')
+            <x-responsive-nav-link :href="route('ai.usage')" :active="request()->routeIs('ai.*')" wire:navigate>
+                {{ __('AI usage') }}
             </x-responsive-nav-link>
             @endcan
         </div>

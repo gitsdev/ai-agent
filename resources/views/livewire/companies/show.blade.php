@@ -1,4 +1,4 @@
-<div @if ($analysing) wire:poll.5s="continueAnalysis" @endif>
+<div @if ($analysing) wire:poll.5s="continueAnalysis" @elseif ($qualifying) wire:poll.3s="continueQualification" @endif>
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -50,6 +50,107 @@
         @endif
 
         <div class="lg:col-span-2 space-y-6">
+            <x-card title="AI qualification">
+                <x-slot name="actions">
+                    @can('leads.review')
+                        <span class="flex gap-2">
+                            <x-secondary-button wire:click="qualify" wire:loading.attr="disabled" wire:target="qualify,deepAnalysis">{{ $score ? 'Re-qualify' : 'Qualify with AI' }}</x-secondary-button>
+                            <x-secondary-button wire:click="deepAnalysis" wire:loading.attr="disabled" wire:target="qualify,deepAnalysis"
+                                title="Detailed qualification with Claude. Uses the daily Claude budget (${{ number_format($claudeBudget['remaining'], 3) }} left today); falls back to Gemini if the request does not fit.">Deep analysis (Claude)</x-secondary-button>
+                        </span>
+                    @endcan
+                </x-slot>
+
+                @if ($qualifying)
+                    <p class="mb-3 text-sm text-indigo-700" wire:loading.remove>AI analysis in progress…</p>
+                @endif
+
+                @if ($score)
+                    @php $suitColor = ['high' => 'green', 'medium' => 'blue', 'low' => 'amber', 'unsuitable' => 'red'][$score->suitability] ?? 'gray'; @endphp
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="text-4xl font-semibold tabular-nums">{{ $score->total }}<span class="text-base text-gray-400">/100</span></div>
+                        <div>
+                            @if ($score->suitability)<x-badge :color="$suitColor">{{ ucfirst($score->suitability) }} suitability</x-badge>@endif
+                            @if ($score->recommended_service)<div class="mt-1 text-sm">Recommended: <span class="font-medium">{{ $score->recommended_service }}</span></div>@endif
+                        </div>
+                        <div class="ml-auto text-xs text-gray-500 text-right">
+                            {{ $score->task_type === 'complex_qualification' ? 'Detailed qualification' : 'Initial scoring' }} by {{ ucfirst($score->provider) }}<br>
+                            {{ $score->model }} · {{ $score->created_at->diffForHumans() }}
+                        </div>
+                    </div>
+
+                    <dl class="mt-4 space-y-2">
+                        @foreach ($scoreLabels as $key => $label)
+                            @php $v = (int) ($score->criteria[$key] ?? 0); $w = (int) ($score->weights[$key] ?? 0); @endphp
+                            <div class="grid grid-cols-12 items-center gap-2 text-sm">
+                                <dt class="col-span-5 text-gray-600">{{ $label }} <span class="text-xs text-gray-400">({{ $w }}%)</span></dt>
+                                <dd class="col-span-6 h-2 rounded bg-gray-100 overflow-hidden" aria-hidden="true"><div class="h-2 bg-indigo-500" style="width: {{ $v }}%"></div></dd>
+                                <dd class="col-span-1 text-right tabular-nums">{{ $v }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
+
+                    @if ($score->reasoning)<p class="mt-4 text-sm text-gray-700">{{ $score->reasoning }}</p>@endif
+                    @if ($score->outreach_angle)<p class="mt-2 text-sm"><span class="font-medium">Outreach angle:</span> {{ $score->outreach_angle }}</p>@endif
+
+                    <div class="mt-4 grid md:grid-cols-2 gap-4 text-sm">
+                        @if ($score->requirements)
+                            <div><h4 class="font-medium text-gray-700">Likely requirements</h4><ul class="mt-1 list-disc pl-5 space-y-0.5">@foreach ($score->requirements as $r)<li>{{ $r }}</li>@endforeach</ul></div>
+                        @endif
+                        @if ($score->challenges)
+                            <div><h4 class="font-medium text-gray-700">Business challenges</h4><ul class="mt-1 list-disc pl-5 space-y-0.5">@foreach ($score->challenges as $c)<li>{{ $c }}</li>@endforeach</ul></div>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 text-sm">
+                        <h4 class="font-medium text-gray-700">Facts (from the website)</h4>
+                        <ul class="mt-1 space-y-1">
+                            @forelse ($score->facts ?? [] as $f)
+                                <li>{{ $f['statement'] }} <a href="{{ $f['source_url'] }}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-600 hover:underline">source</a></li>
+                            @empty
+                                <li class="text-gray-500">No sourced facts.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                    @if ($score->assumptions)
+                        <div class="mt-3 rounded border border-dashed border-amber-300 bg-amber-50 p-3 text-sm">
+                            <h4 class="font-medium text-amber-900">AI assumptions (not verified)</h4>
+                            <ul class="mt-1 list-disc pl-5 italic text-amber-900 space-y-0.5">@foreach ($score->assumptions as $a)<li>{{ $a }}</li>@endforeach</ul>
+                        </div>
+                    @endif
+                @elseif (! $qualifying)
+                    <p class="text-sm text-gray-500">Not qualified yet. "Qualify with AI" analyses the website text already collected and scores the lead (PRD §8).</p>
+                @endif
+
+                @if ($insight && ! empty($insight->payload['opportunities']))
+                    <div class="mt-4 text-sm">
+                        <h4 class="font-medium text-gray-700">Opportunities <span class="text-xs font-normal text-gray-400">(AI website analysis)</span></h4>
+                        <ul class="mt-1 list-disc pl-5 space-y-0.5">
+                            @foreach ($insight->payload['opportunities'] as $o)
+                                <li>{{ $o['opportunity'] ?? '' }} @if (! empty($o['guild_service']))<span class="text-gray-500">→ {{ $o['guild_service'] }}</span>@endif</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                @if ($aiTasks->isNotEmpty())
+                    <div class="mt-4 border-t pt-3">
+                        <h4 class="text-xs uppercase tracking-wide text-gray-500">Recent AI tasks</h4>
+                        <ul class="mt-1 space-y-1 text-xs">
+                            @foreach ($aiTasks as $t)
+                                <li class="flex flex-wrap items-center gap-2">
+                                    <x-badge :color="$t->status->color()">{{ str_replace('_', ' ', $t->status->value) }}</x-badge>
+                                    <span>{{ $t->task_type->label() }}</span>
+                                    @if ($t->provider)<span class="text-gray-500">· {{ ucfirst($t->provider) }}</span>@endif
+                                    <span class="text-gray-400">· {{ $t->updated_at->diffForHumans() }}</span>
+                                    @if ($t->last_error)<span class="w-full text-gray-500">{{ \Illuminate\Support\Str::limit($t->last_error, 160) }}</span>@endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+            </x-card>
+
             <x-card title="Contacts ({{ $company->contacts->count() }})">
                 @forelse ($company->contacts as $p)
                     <div wire:key="ct-{{ $p->id }}" class="py-3 border-b last:border-0 border-gray-100">

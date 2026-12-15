@@ -16,6 +16,8 @@
                         <div class="text-xs uppercase tracking-wide text-gray-500">{{ $label }}</div>
                         @if ($value === null)
                             <div class="mt-1 text-2xl font-semibold text-gray-300" title="Available in a later phase">n/a</div>
+                        @elseif (is_string($value))
+                            <div class="mt-1 text-2xl font-semibold tabular-nums">{{ $value }}</div>
                         @else
                             <div class="mt-1 text-2xl font-semibold tabular-nums">{{ number_format($value) }}</div>
                         @endif

@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call([RolesAndPermissionsSeeder::class, ReferenceDataSeeder::class]);
+        $this->call([RolesAndPermissionsSeeder::class, ReferenceDataSeeder::class, AiSeeder::class]);
 
         // Initial administrator. Set ADMIN_EMAIL / ADMIN_PASSWORD in .env before seeding;
         // if no password is given a random one is generated and printed once.

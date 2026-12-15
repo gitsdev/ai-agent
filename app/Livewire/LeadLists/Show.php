@@ -28,6 +28,9 @@ class Show extends Component
     #[Url]
     public string $membership = '';
 
+    #[Url]
+    public string $sort = 'name';
+
     /** @var list<int> */
     public array $selected = [];
 
@@ -74,6 +77,7 @@ class Show extends Component
             'finalize' => $svc->setMembershipStatus($this->leadList, $ids, MembershipStatus::Finalized),
             'remove' => $svc->removeCompanies($this->leadList, $ids),
             'analyse' => $this->queueAnalysis($ids),
+            'qualify' => $this->queueQualification($ids),
             'move', 'copy' => $this->moveOrCopy($action, $ids, $svc),
             default => 0,
         };
@@ -91,6 +95,22 @@ class Show extends Component
         return Company::whereIn('id', $ids)->get()
             ->filter(fn (Company $c) => $runner->queue($c, Auth::id(), force: true) !== null)
             ->count();
+    }
+
+    /** Queue AI qualification for the selected companies (ai-tick runs it). */
+    private function queueQualification(array $ids): int
+    {
+        abort_unless(Auth::user()->can('leads.review'), 403);
+        $ai = app(\App\Services\AI\AiWorkflow::class);
+        if (! $ai->providersAvailable()) {
+            session()->flash('error', 'No AI provider is configured (GEMINI_API_KEY / ANTHROPIC_API_KEY).');
+
+            return 0;
+        }
+        $companies = Company::whereIn('id', $ids)->get();
+        $companies->each(fn (Company $c) => $ai->qualify($c, Auth::id()));
+
+        return $companies->count();
     }
 
     private function moveOrCopy(string $action, array $ids, LeadListService $svc): int
@@ -126,6 +146,7 @@ class Show extends Component
             ->withCount(['contacts', 'emails'])
             ->search($this->search)
             ->when($this->membership !== '', fn ($q) => $q->wherePivot('status', $this->membership))
+            ->when($this->sort === 'score', fn ($q) => $q->orderByRaw('companies.opportunity_score IS NULL')->orderByDesc('companies.opportunity_score'))
             ->orderBy('companies.name')
             ->paginate(25);
 
